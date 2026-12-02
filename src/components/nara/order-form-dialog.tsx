@@ -95,8 +95,10 @@ export function OrderFormDialog({
     else if (date > todayIso()) errs.date = t.dateFuture;
 
     const n = Number(total);
+    // Validate the ROUNDED value: sub-cent totals like 0.001 round to 0 and break the `total > 0` invariant.
+    const rounded = Math.round(n * 100) / 100;
     if (!total.trim()) errs.total = t.fieldRequired;
-    else if (!Number.isFinite(n) || n <= 0) errs.total = t.totalPositive;
+    else if (!Number.isFinite(n) || rounded <= 0) errs.total = t.totalPositive;
 
     setErrors(errs);
     if (errs.retailer || errs.date || errs.total) {
@@ -115,7 +117,7 @@ export function OrderFormDialog({
       retailerNameAr: retailer.nameAr,
       orderNumber: orderNumber.trim(),
       date,
-      total: Math.round(n * 100) / 100,
+      total: rounded,
       note: note.trim(),
     });
     toast({ description: t.orderAdded });
