@@ -1,0 +1,39 @@
+# Roadmap — nara
+
+Status legend: ✅ done · 🚧 in progress · ⏳ next · 🏳 flagged/deferred
+
+## Phase 00 — Discovery ✅
+Repo audit, stack reconciliation (sandbox Next.js+Prisma vs target TurboStarter+Drizzle — boundaries preserved), competitor scan, demo catalogue defined.
+
+## Phase 01 — Foundation ✅ (sandbox slice)
+Design system (Ink/Ivory/Sand/Forest, Geist + Plex Arabic, RTL), i18n AR/EN, guest store, Prisma schema, docs, GitHub repo.
+
+## Phase 02 — Commerce engine 🚧
+- [x] Normalized catalogue models (Brand/Retailer/Product/Offer, verifiedAt freshness)
+- [x] Demo catalogue seeded, flagged `isDemo`
+- [ ] Authorized connector research: Salla / Zid / Shopify (needs credentials → user)
+- [ ] Incremental sync + webhooks + dedup (target stack)
+
+## Phase 03 — Core experience ✅ (vertical slice)
+Guest discovery feed, bilingual search, category chips, sorting, product evaluation (offers comparison, best verified offer, similar items), retailer handoff with affiliate disclosure.
+
+## Phase 04 — Shopping Memory ⏳
+Receipt/order import, shared-product intake, likes/dislikes feedback, corrections, disable learning, export/delete (export/delete UI already live).
+
+## Phase 05 — Autonomous shopping ⏳
+Persistent requests (model exists), requirements confirm flow, shared catalogue monitoring, qualified match notifications, pause/expire.
+
+## Phase 06 — Purchase lifecycle ⏳
+Purchase records, attribution, tracking links, return deadlines, feedback (Orders tab empty-state live).
+
+## Phase 07 — Virtual try-on 🏳
+Feature-flagged placeholder live. Needs: commercial provider benchmark, privacy review, quota/cost caps, consent flow, quality gate.
+
+## Phase 08 — Commercial expansion ⏳
+Merchant offers, reverse shopping pilot, merchant tools.
+
+## Phase 09 — Hardening & launch ⏳
+Security, WCAG 2.2 AA audit, performance budgets, AI evaluation, PDPL review, backup/rollback.
+
+---
+Definition of Done per issue: acceptance criteria met, lint+types clean, browser-verified evidence, docs updated.
