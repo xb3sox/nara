@@ -19,7 +19,8 @@ Guest discovery feed, bilingual search, category chips, sorting, product evaluat
 
 ## Phase 04 — Shopping Memory 🚧
 - [x] Manual order intake (on-device) — PR #14
-- [x] Likes / dislikes / corrections signal model, gated by learning toggle; export/delete include signals — PR pending (issue #12)
+- [x] Likes / dislikes / corrections signal model, gated by learning toggle; export/delete include signals — PR #16 (#12)
+- [x] Polish: destructive-delete confirm, badge hydration gating, Arabic dual/plural — PR #17 (#15)
 - [ ] Shared-product intake
 - [ ] Personalized discovery ranking (fed by signals) — #13
 
@@ -36,6 +37,8 @@ Feature-flagged placeholder live. Needs: commercial provider benchmark, privacy 
 Merchant offers, reverse shopping pilot, merchant tools.
 
 ## Phase 09 — Hardening & launch ⏳
+
+Repo hardening started: branch protection (required CI check, linear history, no force pushes), Dependabot, issue/PR templates — PR #19 (#18).
 Security, WCAG 2.2 AA audit, performance budgets, AI evaluation, PDPL review, backup/rollback.
 
 ---
