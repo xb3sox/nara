@@ -18,7 +18,7 @@ Design system (Ink/Ivory/Sand/Forest, Geist + Plex Arabic, RTL), i18n AR/EN, gue
 Guest discovery feed, bilingual search, category chips, sorting, product evaluation (offers comparison, best verified offer, similar items), retailer handoff with affiliate disclosure.
 
 ## Phase 04 — Shopping Memory ⏳
-Receipt/order import, shared-product intake, likes/dislikes feedback, corrections, disable learning, export/delete (export/delete UI already live).
+Manual order intake live (on-device). Receipt/order import, shared-product intake, likes/dislikes feedback, corrections, disable learning, export/delete (export/delete UI already live).
 
 ## Phase 05 — Autonomous shopping ⏳
 Persistent requests (model exists), requirements confirm flow, shared catalogue monitoring, qualified match notifications, pause/expire.

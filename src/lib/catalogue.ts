@@ -10,6 +10,8 @@ export type OfferView = {
   url: string;
 };
 
+export type RetailerView = { slug: string; nameEn: string; nameAr: string; verified: boolean };
+
 export type ProductCard = {
   slug: string;
   brand: { nameEn: string; nameAr: string };

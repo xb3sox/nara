@@ -15,7 +15,7 @@ Four destinations only: **Discover · Saved · Orders · You**. Guest browsing i
 - Discover: bilingual search (EN/AR names, brands, tags), category chips, price sorting, editorial feed.
 - Evaluate: product sheet with per-retailer offers — price, shipping, stock, verified badge, best-offer highlight, affiliate disclosure, demo-data label, size guidance from evidence text only.
 - Save: guest saves via persisted local store (heart + Saved tab + badge counts).
-- Orders: honest empty state + how-it-works (Phase 06 preview).
+- Orders: manual order confirmation — guest receipt intake (retailer, date, total, note), on-device records + honest empty state + how-it-works (Phase 06 preview).
 - You: language, Shopping Memory toggle, export/delete data, privacy note. All local-only.
 - Try-on: feature-flagged placeholder (disabled) until provider validated.
 

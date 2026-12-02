@@ -9,11 +9,11 @@ import type { Dict } from "@/lib/i18n";
 import { useNara } from "@/lib/store";
 
 export function YouTab({ t }: { t: Dict }) {
-  const { lang, setLang, learning, toggleLearning, saved, clearAll } = useNara();
+  const { lang, setLang, learning, toggleLearning, saved, orders, clearAll } = useNara();
   const { toast } = useToast();
 
   const exportData = () => {
-    const payload = JSON.stringify({ exportedAt: new Date().toISOString(), lang, learning, saved }, null, 2);
+    const payload = JSON.stringify({ exportedAt: new Date().toISOString(), lang, learning, saved, orders }, null, 2);
     const blob = new Blob([payload], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -72,6 +72,7 @@ export function YouTab({ t }: { t: Dict }) {
 
       {/* data controls */}
       <div className="rounded-2xl border bg-card p-5">
+        <p className="mb-1 text-xs text-muted-foreground">{t.savedCount(saved.length)} · {t.ordersCount(orders.length)}</p>
         <div className="flex flex-col gap-2">
           <Button variant="outline" onClick={exportData} className="justify-start gap-2">
             <Download className="size-4" aria-hidden />
