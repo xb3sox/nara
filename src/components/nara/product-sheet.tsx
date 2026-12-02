@@ -1,0 +1,274 @@
+"use client";
+
+import Image from "next/image";
+import { Heart, Sparkles, ExternalLink, ShieldCheck } from "lucide-react";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { formatPrice, useNara } from "@/lib/store";
+import type { Dict, Lang } from "@/lib/i18n";
+import type { ProductDetail, ProductCard as Card } from "@/lib/catalogue";
+
+export function ProductSheet({
+  open,
+  slug,
+  lang,
+  t,
+  isMobile,
+  onClose,
+  onOpen,
+}: {
+  open: boolean;
+  slug: string | null;
+  lang: Lang;
+  t: Dict;
+  isMobile: boolean;
+  onClose: () => void;
+  onOpen: (slug: string) => void;
+}) {
+  const saved = useNara((s) => (slug ? s.saved.includes(slug) : false));
+  const toggleSaved = useNara((s) => s.toggleSaved);
+
+  return (
+    <Sheet open={open && !!slug} onOpenChange={(v) => !v && onClose()}>
+      <SheetContent
+        side={isMobile ? "bottom" : "right"}
+        className={cn(
+          "flex flex-col gap-0 p-0",
+          isMobile ? "h-[92vh] rounded-t-2xl" : "w-full max-w-md sm:max-w-lg"
+        )}
+      >
+        <SheetBody
+          slug={slug}
+          lang={lang}
+          t={t}
+          saved={saved}
+          onSave={() => slug && toggleSaved(slug)}
+          onOpen={onOpen}
+        />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function SheetBody({
+  slug,
+  lang,
+  t,
+  saved,
+  onSave,
+  onOpen,
+}: {
+  slug: string | null;
+  lang: Lang;
+  t: Dict;
+  saved: boolean;
+  onSave: () => void;
+  onOpen: (slug: string) => void;
+}) {
+  const { data, loading, error, retry } = useProduct(slug);
+
+  if (loading || !data) {
+    return (
+      <div className="space-y-3 p-5" aria-busy="true">
+        <Skeleton className="aspect-[3/4] w-full rounded-xl" />
+        <Skeleton className="h-4 w-1/3" />
+        <Skeleton className="h-6 w-2/3" />
+        <Skeleton className="h-20 w-full" />
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <div className="flex flex-col items-center gap-3 p-10 text-center">
+        <p className="text-sm text-muted-foreground">{t.error}</p>
+        <Button variant="outline" size="sm" onClick={retry}>
+          {t.retry}
+        </Button>
+      </div>
+    );
+  }
+
+  const p = data.product;
+  const name = lang === "ar" ? p.nameAr : p.nameEn;
+  const brand = lang === "ar" ? p.brand.nameAr : p.brand.nameEn;
+  const desc = lang === "ar" ? p.descAr : p.descEn;
+  const liveOffers = p.offers.filter((o) => o.inStock);
+
+  return (
+    <div className="flex h-full flex-col overflow-y-auto">
+      <div className="relative aspect-[3/4] w-full shrink-0 bg-sand sm:aspect-square">
+        <Image src={p.imageUrl} alt={name} fill sizes="(max-width: 640px) 100vw, 512px" className="object-cover" />
+        <Badge variant="secondary" className="absolute top-3 start-3 bg-ivory/90 text-ink/70">
+          {t.demoBadge}
+        </Badge>
+      </div>
+
+      <SheetHeader className="p-5 pb-3 text-start">
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-1">
+            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{brand}</p>
+            <SheetTitle className="text-lg leading-tight">{name}</SheetTitle>
+          </div>
+          <Button
+            variant={saved ? "secondary" : "outline"}
+            size="sm"
+            onClick={onSave}
+            aria-pressed={saved}
+            className="shrink-0 gap-1.5"
+          >
+            <Heart className={cn("size-4", saved && "fill-forest text-forest")} />
+            {saved ? t.saved : t.save}
+          </Button>
+        </div>
+        <SheetDescription className="text-sm leading-relaxed">{desc}</SheetDescription>
+        <div className="flex items-center gap-2 pt-1">
+          <span className="text-xs text-muted-foreground">{t.bestOffer}:</span>
+          <span className="text-base font-semibold">
+            {p.bestPrice != null ? formatPrice(p.bestPrice, lang) : t.outOfStock}
+          </span>
+        </div>
+      </SheetHeader>
+
+      <div className="space-y-4 px-5 pb-6">
+        {/* offers */}
+        <section aria-label={t.retailer}>
+          <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {t.retailer} · {t.price}
+          </h4>
+          <ul className="space-y-2">
+            {p.offers.map((o, i) => {
+              const retailerName = lang === "ar" ? o.retailer.nameAr : o.retailer.nameEn;
+              const isBest = o.inStock && o.price === p.bestPrice && liveOffers.length > 1;
+              return (
+                <li
+                  key={o.retailer.slug}
+                  className={cn(
+                    "flex items-center justify-between gap-3 rounded-xl border p-3",
+                    isBest && "border-forest/40 bg-forest/5"
+                  )}
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <p className="truncate text-sm font-medium">{retailerName}</p>
+                      {o.retailer.verified && (
+                        <ShieldCheck className="size-3.5 shrink-0 text-forest" aria-label={t.verified} />
+                      )}
+                      {isBest && (
+                        <Badge className="bg-forest text-ivory hover:bg-forest" variant="default">
+                          {t.bestOffer.split(" ")[0]}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {o.inStock ? t.inStock : t.outOfStock}
+                      {o.shipping ? ` · ${o.shipping}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className={cn("text-sm font-semibold", !o.inStock && "text-muted-foreground line-through")}>
+                      {formatPrice(o.price, lang)}
+                    </span>
+                    <Button asChild size="sm" variant={o.inStock ? "default" : "outline"} disabled={!o.inStock}>
+                      <a href={o.url} target="_blank" rel="noopener noreferrer nofollow">
+                        <ExternalLink className="size-3.5" aria-hidden />
+                        {t.goToStore}
+                      </a>
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+            {t.demoNote} {t.affiliate}
+          </p>
+        </section>
+
+        {/* try-on (feature-flagged preview) */}
+        <section className="rounded-xl border border-dashed p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="size-4 text-forest" aria-hidden />
+              <div>
+                <p className="text-sm font-medium">{t.tryOn}</p>
+                <p className="text-xs text-muted-foreground">{t.tryOnSoon}</p>
+              </div>
+            </div>
+            <Button size="sm" variant="secondary" disabled aria-disabled>
+              {t.tryOn}
+            </Button>
+          </div>
+        </section>
+
+        {/* similar */}
+        {data.similar.length > 0 && (
+          <section aria-label={t.similar}>
+            <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.similar}</h4>
+            <div className="no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
+              {data.similar.map((s) => (
+                <SimilarChip key={s.slug} product={s} lang={lang} t={t} onOpen={onOpen} />
+              ))}
+            </div>
+          </section>
+        )}
+        <Separator />
+        <p className="text-[11px] text-muted-foreground">{t.sizeGuidance}: {lang === "ar" ? p.descAr : p.descEn}</p>
+      </div>
+    </div>
+  );
+}
+
+function SimilarChip({
+  product,
+  lang,
+  t,
+  onOpen,
+}: {
+  product: Card;
+  lang: Lang;
+  t: Dict;
+  onOpen: (slug: string) => void;
+}) {
+  const name = lang === "ar" ? product.nameAr : product.nameEn;
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(product.slug)}
+      className="w-28 shrink-0 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
+    >
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg bg-sand">
+        <Image src={product.imageUrl} alt={name} fill sizes="112px" className="object-cover" />
+      </div>
+      <p className="mt-1 truncate text-xs font-medium">{name}</p>
+      <p className="text-xs text-muted-foreground">
+        {product.bestPrice != null ? formatPrice(product.bestPrice, lang) : "—"}
+      </p>
+    </button>
+  );
+}
+
+// tiny fetch hook for the sheet (TanStack Query)
+import { useQuery } from "@tanstack/react-query";
+type DetailResponse = { product: ProductDetail; similar: Card[] };
+function useProduct(slug: string | null) {
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: ["product", slug],
+    enabled: !!slug,
+    queryFn: async () => {
+      const r = await fetch(`/api/products/${slug}`);
+      if (!r.ok) throw new Error("not_found");
+      return (await r.json()) as DetailResponse;
+    },
+  });
+  return { data: data ?? null, loading: isPending && !!slug, error: isError, retry: refetch };
+}
