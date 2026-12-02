@@ -3,4 +3,162 @@
 import { useEffect, useState } from "react";
 import { Compass, Heart, Package, UserRound, Languages } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { dict, type Lang } from "lib_placeholder
+import { dict, type Lang } from "@/lib/i18n";
+import { useNara } from "@/lib/store";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { DiscoverTab } from "@/components/nara/discover-tab";
+import { ProductSheet } from "@/components/nara/product-sheet";
+import { SavedTab, OrdersTab } from "@/components/nara/saved-orders-tabs";
+import { YouTab } from "@/components/nara/you-tab";
+
+type Tab = "discover" | "saved" | "orders" | "you";
+
+export default function NaraApp() {
+  const lang = useNara((s) => s.lang);
+  const setLang = useNara((s) => s.setLang);
+  const savedCount = useNara((s) => s.saved.length);
+  const t = dict[lang];
+  const isMobile = useIsMobile();
+
+  const [tab, setTab] = useState<Tab>("discover");
+  const [openSlug, setOpenSlug] = useState<string | null>(null);
+
+  // RTL / lang on <html>
+  useEffect(() => {
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  const tabs: { key: Tab; label: string; icon: typeof Compass; badge?: number }[] = [
+    { key: "discover", label: t.discover, icon: Compass },
+    { key: "saved", label: t.savedTab, icon: Heart, badge: savedCount },
+    { key: "orders", label: t.orders, icon: Package },
+    { key: "you", label: t.you, icon: UserRound },
+  ];
+
+  return (
+    <div className="flex min-h-screen flex-col bg-background">
+      {/* header */}
+      <header className="sticky top-0 z-40 border-b border-border/70 bg-ivory/90 backdrop-blur">
+        <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
+          <button
+            type="button"
+            onClick={() => setTab("discover")}
+            className="nara-wordmark text-xl"
+            aria-label="nara"
+          >
+            nara<span className="text-forest">.</span>
+          </button>
+
+          {/* desktop tabs */}
+          <nav aria-label="primary" className="hidden gap-1 md:flex">
+            {tabs.map((tb) => (
+              <button
+                key={tb.key}
+                onClick={() => setTab(tb.key)}
+                aria-current={tab === tb.key ? "page" : undefined}
+                className={cn(
+                  "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm transition-colors",
+                  tab === tb.key ? "bg-ink text-ivory" : "text-ink/70 hover:bg-sand"
+                )}
+              >
+                <tb.icon className="size-4" aria-hidden />
+                {tb.label}
+                {!!tb.badge && (
+                  <span className={cn(
+                    "rounded-full px-1.5 text-[10px] font-semibold",
+                    tab === tb.key ? "bg-ivory/20" : "bg-sand text-ink"
+                  )}>
+                    {tb.badge}
+                  </span>
+                )}
+              </button>
+            ))}
+          </nav>
+
+          <button
+            type="button"
+            onClick={() => setLang(lang === "en" ? "ar" : "en")}
+            aria-label={t.language}
+            className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-ink/80 transition-colors hover:border-ink/40"
+          >
+            <Languages className="size-3.5" aria-hidden />
+            {lang === "en" ? "عربي" : "EN"}
+          </button>
+        </div>
+      </header>
+
+      {/* main */}
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-4 md:pb-8">
+        {tab === "discover" && (
+          <>
+            <p className="mb-4 text-balance text-2xl font-semibold leading-tight tracking-tight md:text-3xl">
+              {t.tagline}
+            </p>
+            <DiscoverTab lang={lang} t={t} onOpen={setOpenSlug} />
+          </>
+        )}
+        {tab === "saved" && (
+          <SavedTab lang={lang} t={t} onOpen={setOpenSlug} goDiscover={() => setTab("discover")} />
+        )}
+        {tab === "orders" && <OrdersTab t={t} goDiscover={() => setTab("discover")} />}
+        {tab === "you" && <YouTab t={t} />}
+      </main>
+
+      {/* footer */}
+      <footer className="mt-auto border-t border-border/70 bg-ivory pb-20 pt-5 md:pb-5">
+        <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-2 px-4 text-center">
+          <span className="nara-wordmark text-sm">
+            nara<span className="text-forest">.</span>
+          </span>
+          <p className="max-w-lg text-[11px] leading-relaxed text-muted-foreground">{t.footer}</p>
+          <span className="rounded-full bg-sand px-2.5 py-0.5 text-[10px] font-medium text-ink/60">
+            {t.guest} · {t.demoBadge}
+          </span>
+        </div>
+      </footer>
+
+      {/* mobile bottom nav */}
+      <nav
+        aria-label="primary mobile"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-ivory/95 backdrop-blur md:hidden"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      >
+        <div className="grid grid-cols-4">
+          {tabs.map((tb) => (
+            <button
+              key={tb.key}
+              onClick={() => setTab(tb.key)}
+              aria-current={tab === tb.key ? "page" : undefined}
+              className={cn(
+                "flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors",
+                tab === tb.key ? "text-forest" : "text-ink/50"
+              )}
+            >
+              <span className="relative">
+                <tb.icon className={cn("size-5", tab === tb.key && "fill-forest/15")} aria-hidden />
+                {!!tb.badge && (
+                  <span className="absolute -top-1 -end-1.5 grid size-4 place-items-center rounded-full bg-forest text-[9px] font-bold text-ivory">
+                    {tb.badge}
+                  </span>
+                )}
+              </span>
+              {tb.label}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {/* product sheet */}
+      <ProductSheet
+        open={!!openSlug}
+        slug={openSlug}
+        lang={lang}
+        t={t}
+        isMobile={isMobile}
+        onClose={() => setOpenSlug(null)}
+        onOpen={setOpenSlug}
+      />
+    </div>
+  );
+}
