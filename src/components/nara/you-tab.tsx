@@ -5,6 +5,17 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import type { Dict } from "@/lib/i18n";
 import { useNara } from "@/lib/store";
 
@@ -84,10 +95,32 @@ export function YouTab({ t }: { t: Dict }) {
             <Download className="size-4" aria-hidden />
             {t.exportData}
           </Button>
-          <Button variant="outline" onClick={deleteData} className="justify-start gap-2 text-destructive hover:text-destructive">
-            <Trash2 className="size-4" aria-hidden />
-            {t.clearData}
-          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="outline"
+                className="justify-start gap-2 text-destructive hover:text-destructive"
+              >
+                <Trash2 className="size-4" aria-hidden />
+                {t.clearData}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{t.clearDataTitle}</AlertDialogTitle>
+                <AlertDialogDescription>{t.clearDataConfirm}</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive"
+                  onClick={deleteData}
+                >
+                  {t.delete}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </div>
 

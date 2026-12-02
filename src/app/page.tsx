@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Compass, Heart, Package, UserRound, Languages } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dict, type Lang } from "@/lib/i18n";
@@ -25,6 +25,14 @@ export default function NaraApp() {
   const [tab, setTab] = useState<Tab>("discover");
   const [openSlug, setOpenSlug] = useState<string | null>(null);
 
+  // Persisted counts (saved/orders) rehydrate after mount — suppress badges until then
+  // so SSR HTML and the first client render always agree (no hydration mismatch).
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+
   // RTL / lang on <html>
   useEffect(() => {
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
@@ -33,8 +41,8 @@ export default function NaraApp() {
 
   const tabs: { key: Tab; label: string; icon: typeof Compass; badge?: number }[] = [
     { key: "discover", label: t.discover, icon: Compass },
-    { key: "saved", label: t.savedTab, icon: Heart, badge: savedCount },
-    { key: "orders", label: t.orders, icon: Package, badge: ordersCount },
+    { key: "saved", label: t.savedTab, icon: Heart, badge: mounted ? savedCount : 0 },
+    { key: "orders", label: t.orders, icon: Package, badge: mounted ? ordersCount : 0 },
     { key: "you", label: t.you, icon: UserRound },
   ];
 
