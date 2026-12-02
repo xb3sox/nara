@@ -1,0 +1,38 @@
+name: Feature request
+description: Propose a product or technical improvement
+labels: ["agent:implementer", "status:backlog", "P2"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+      description: What user need or technical pain does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Measurable checks that define done.
+      placeholder: |
+        - [ ] …
+        - [ ] lint + tsc clean; CI green
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - P1 (urgent)
+        - P2 (normal)
+        - P3 (later)
+      default: 1
+    validations:
+      required: true

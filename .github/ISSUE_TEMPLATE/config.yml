@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Operating manual
+    url: https://github.com/xb3sox/nara/blob/main/AGENTS.md
+    about: Read AGENTS.md and docs/ before working on nara.
