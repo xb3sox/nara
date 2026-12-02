@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { categories, type Dict, type Lang } from "@/lib/i18n";
+import { useNara } from "@/lib/store";
+import { rankByAffinity } from "@/lib/ranking";
 import type { ProductCard as Card } from "@/lib/catalogue";
 import { ProductCardView } from "./product-card";
 
@@ -31,6 +33,10 @@ export function DiscoverTab({
   const [debouncedQ, setDebouncedQ] = useState("");
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState("featured");
+
+  const saved = useNara((s) => s.saved);
+  const signals = useNara((s) => s.signals);
+  const learning = useNara((s) => s.learning);
 
   useEffect(() => {
     const id = setTimeout(() => setDebouncedQ(q.trim()), 300);
@@ -50,7 +56,12 @@ export function DiscoverTab({
     },
   });
 
-  const products = data?.products ?? [];
+  // On-device affinity ranking (#13): reorders only the featured order, only
+  // while learning is on. Explicit price sorts and learning-off pass through.
+  const products = useMemo(
+    () => rankByAffinity({ products: data?.products ?? [], saved, signals, learning, sort }),
+    [data, saved, signals, learning, sort]
+  );
   const loading = isPending;
   const error = isError;
   const retry = () => refetch();

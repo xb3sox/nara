@@ -22,7 +22,7 @@ Guest discovery feed, bilingual search, category chips, sorting, product evaluat
 - [x] Likes / dislikes / corrections signal model, gated by learning toggle; export/delete include signals — PR #16 (#12)
 - [x] Polish: destructive-delete confirm, badge hydration gating, Arabic dual/plural — PR #17 (#15)
 - [ ] Shared-product intake
-- [ ] Personalized discovery ranking (fed by signals) — #13
+- [x] Personalized discovery ranking (fed by signals, client-side) — PR pending (#13)
 
 ## Phase 05 — Autonomous shopping ⏳
 Persistent requests (model exists), requirements confirm flow, shared catalogue monitoring, qualified match notifications, pause/expire.
