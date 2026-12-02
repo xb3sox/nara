@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:../db/custom.db"
+}
+
+// ---- nara domains ----
+// Catalogue: canonical products separated from retailer offers.
+
+model Brand {
+  id     String    @id @default(cuid())
+  slug   String    @unique
+  nameEn String
+  nameAr String
+  products Product[]
+}
+
+model Retailer {
+  id     String @id @default(cuid())
+  slug   String @unique
+  nameEn String
+  nameAr String
+  verified Boolean @default(false)
+  offers Offer[]
+}
+
+model Product {
+  id       String @id @default(cuid())
+  slug     String @unique
+  brandId  String
+  brand    Brand @relation(fields: [brandId], references: [id])
+  category String // e.g. "abaya", "sneakers", "bag"
+  nameEn   String
+  nameAr   String
+  descEn   String
+  descAr   String
+  imageUrl String
+  tags     String @default("") // comma-separated
+  isDemo   Boolean @default(true) // demo catalogue until authorized connector lands
+  createdAt DateTime @default(now())
+  offers   Offer[]
+}
+
+model Offer {
+  id         String   @id @default(cuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id])
+  retailerId String
+  retailer   Retailer @relation(fields: [retailerId], references: [id])
+  price      Float
+  currency   String   @default("SAR")
+  inStock    Boolean  @default(true)
+  shipping   String   @default("") // e.g. "Free", "15 SAR"
+  url        String   @default("")
+  verifiedAt DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// Autonomous shopping (Phase 05) — persisted now, used later.
+model ShoppingRequest {
+  id        String   @id @default(cuid())
+  brief     String
+  category  String   @default("")
+  size      String   @default("")
+  budgetMin Float?
+  budgetMax Float?
+  status    String   @default("active") // active|paused|done|expired
+  createdAt DateTime @default(now())
+  expiresAt DateTime?
+}
