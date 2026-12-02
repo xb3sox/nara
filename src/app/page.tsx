@@ -8,7 +8,8 @@ import { useNara } from "@/lib/store";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { DiscoverTab } from "@/components/nara/discover-tab";
 import { ProductSheet } from "@/components/nara/product-sheet";
-import { SavedTab, OrdersTab } from "@/components/nara/saved-orders-tabs";
+import { SavedTab } from "@/components/nara/saved-tab";
+import { OrdersTab } from "@/components/nara/orders-tab";
 import { YouTab } from "@/components/nara/you-tab";
 
 type Tab = "discover" | "saved" | "orders" | "you";
@@ -17,6 +18,7 @@ export default function NaraApp() {
   const lang = useNara((s) => s.lang);
   const setLang = useNara((s) => s.setLang);
   const savedCount = useNara((s) => s.saved.length);
+  const ordersCount = useNara((s) => s.orders.length);
   const t = dict[lang];
   const isMobile = useIsMobile();
 
@@ -32,7 +34,7 @@ export default function NaraApp() {
   const tabs: { key: Tab; label: string; icon: typeof Compass; badge?: number }[] = [
     { key: "discover", label: t.discover, icon: Compass },
     { key: "saved", label: t.savedTab, icon: Heart, badge: savedCount },
-    { key: "orders", label: t.orders, icon: Package },
+    { key: "orders", label: t.orders, icon: Package, badge: ordersCount },
     { key: "you", label: t.you, icon: UserRound },
   ];
 
@@ -101,7 +103,7 @@ export default function NaraApp() {
         {tab === "saved" && (
           <SavedTab lang={lang} t={t} onOpen={setOpenSlug} goDiscover={() => setTab("discover")} />
         )}
-        {tab === "orders" && <OrdersTab t={t} goDiscover={() => setTab("discover")} />}
+        {tab === "orders" && <OrdersTab lang={lang} t={t} goDiscover={() => setTab("discover")} />}
         {tab === "you" && <YouTab t={t} />}
       </main>
 
