@@ -7,7 +7,7 @@ datasource db {
   url      = "file:../db/custom.db"
 }
 
-// ---- nara domains ----
+// ---- NARA domains ----
 // Catalogue: canonical products separated from retailer offers.
 
 model Brand {

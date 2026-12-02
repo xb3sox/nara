@@ -21,7 +21,7 @@ bash scripts/gen-images.sh  # generate AI demo product imagery (z-ai CLI)
 bun run dev                # http://localhost:3000
 ```
 
-Demo product images are AI-generated on demand (`public/products/`) — not committed as binaries.
+Demo product images are AI-generated and committed to `public/products/`; regenerate anytime with `bash scripts/gen-images.sh`.
 
 ## Commands
 ```bash
