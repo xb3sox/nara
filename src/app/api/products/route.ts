@@ -7,6 +7,7 @@ export async function GET(req: NextRequest) {
   try {
     const sp = req.nextUrl.searchParams;
     const q = (sp.get("q") ?? "").trim().toLowerCase();
+    const qRaw = (sp.get("q") ?? "").trim();
     const category = sp.get("category") ?? "";
     const sort = sp.get("sort") ?? "featured";
     const slugs = sp.get("slugs")?.split(",").filter(Boolean) ?? [];
@@ -19,13 +20,13 @@ export async function GET(req: NextRequest) {
           ? {
               OR: [
                 { nameEn: { contains: q } },
-                { nameAr: { contains: sp.get("q") } },
+                { nameAr: { contains: qRaw } },
                 { descEn: { contains: q } },
-                { descAr: { contains: sp.get("q") } },
+                { descAr: { contains: qRaw } },
                 { tags: { contains: q } },
                 { category: { contains: q } },
                 { brand: { is: { nameEn: { contains: q } } } },
-                { brand: { is: { nameAr: { contains: sp.get("q") } } } },
+                { brand: { is: { nameAr: { contains: qRaw } } } },
               ],
             }
           : {}),

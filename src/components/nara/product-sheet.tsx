@@ -91,7 +91,7 @@ function SheetBody({
     return (
       <div className="flex flex-col items-center gap-3 p-10 text-center">
         <p className="text-sm text-muted-foreground">{t.error}</p>
-        <Button variant="outline" size="sm" onClick={retry}>
+        <Button variant="outline" size="sm" onClick={() => retry()}>
           {t.retry}
         </Button>
       </div>

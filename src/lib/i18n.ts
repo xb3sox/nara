@@ -1,6 +1,6 @@
 export type Lang = "en" | "ar";
 
-export const dict = {
+const raw = {
   en: {
     tagline: "Shopping that comes to you",
     search: "Search products, brands, styles…",
@@ -132,7 +132,12 @@ export const dict = {
   },
 } as const;
 
-export type Dict = (typeof dict)["en"];
+/** Widen literal strings so both dictionaries conform to one Dict type. */
+type Widen<T> = { [K in keyof T]: T[K] extends string ? string : T[K] };
+export type Dict = Widen<(typeof raw)["en"]>;
+
+/** Typed view of both dictionaries (also validates that ar matches en key-for-key). */
+export const dict: Record<Lang, Dict> = { en: raw.en, ar: raw.ar };
 
 export const categories: { key: string; en: string; ar: string }[] = [
   { key: "", en: "All", ar: "الكل" },
