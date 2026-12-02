@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
-import { Heart, Sparkles, ExternalLink, ShieldCheck } from "lucide-react";
+import { Heart, Sparkles, ExternalLink, ShieldCheck, ThumbsUp, ThumbsDown, SquarePen } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -9,10 +10,20 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { formatPrice, useNara } from "@/lib/store";
 import type { Dict, Lang } from "@/lib/i18n";
@@ -76,6 +87,13 @@ function SheetBody({
   onOpen: (slug: string) => void;
 }) {
   const { data, loading, error, retry } = useProduct(slug);
+  const learning = useNara((s) => s.learning);
+  const preference = useNara((s) => (slug ? s.preferenceFor(slug) : null));
+  const setPreference = useNara((s) => s.setPreference);
+  const addCorrection = useNara((s) => s.addCorrection);
+  const [correctionOpen, setCorrectionOpen] = useState(false);
+  const [correctionNote, setCorrectionNote] = useState("");
+  const { toast } = useToast();
 
   if (loading || !data) {
     return (
@@ -194,6 +212,54 @@ function SheetBody({
           </p>
         </section>
 
+        {/* shopping memory — like / dislike / correction (on-device only, gated by the learning toggle) */}
+        <section aria-label={t.feedbackTitle} className="rounded-xl border p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium">{t.feedbackTitle}</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{t.feedbackDesc}</p>
+            </div>
+          </div>
+          {learning ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button
+                variant={preference === "like" ? "default" : "outline"}
+                size="sm"
+                aria-pressed={preference === "like"}
+                onClick={() => slug && setPreference(slug, preference === "like" ? null : "like")}
+                className="gap-1.5"
+              >
+                <ThumbsUp className={cn("size-3.5", preference === "like" && "fill-current")} aria-hidden />
+                {t.like}
+              </Button>
+              <Button
+                variant={preference === "dislike" ? "default" : "outline"}
+                size="sm"
+                aria-pressed={preference === "dislike"}
+                onClick={() => slug && setPreference(slug, preference === "dislike" ? null : "dislike")}
+                className="gap-1.5"
+              >
+                <ThumbsDown className={cn("size-3.5", preference === "dislike" && "fill-current")} aria-hidden />
+                {t.dislike}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setCorrectionNote("");
+                  setCorrectionOpen(true);
+                }}
+                className="ms-auto gap-1.5"
+              >
+                <SquarePen className="size-3.5" aria-hidden />
+                {t.correctInfo}
+              </Button>
+            </div>
+          ) : (
+            <p className="mt-3 text-xs text-muted-foreground">{t.learningOff}</p>
+          )}
+        </section>
+
         {/* try-on (feature-flagged preview) */}
         <section className="rounded-xl border border-dashed p-4">
           <div className="flex items-center justify-between gap-3">
@@ -224,6 +290,46 @@ function SheetBody({
         <Separator />
         <p className="text-[11px] text-muted-foreground">{t.sizeGuidance}: {lang === "ar" ? p.descAr : p.descEn}</p>
       </div>
+
+      {/* correction dialog — note stored on-device only, never sent */}
+      <Dialog open={correctionOpen} onOpenChange={setCorrectionOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{t.correctInfo}</DialogTitle>
+            <DialogDescription className="text-xs leading-relaxed">{t.correctInfoDesc}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <label htmlFor="correction-note" className="text-xs font-medium">
+              {t.correctionLabel}
+            </label>
+            <Textarea
+              id="correction-note"
+              value={correctionNote}
+              onChange={(e) => setCorrectionNote(e.target.value)}
+              placeholder={t.correctionPlaceholder}
+              rows={3}
+              dir="auto"
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setCorrectionOpen(false)}>
+              {t.cancel}
+            </Button>
+            <Button
+              size="sm"
+              disabled={!correctionNote.trim()}
+              onClick={() => {
+                if (!slug) return;
+                addCorrection(slug, correctionNote);
+                setCorrectionOpen(false);
+                toast({ description: t.correctionSaved });
+              }}
+            >
+              {t.saveCorrection}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

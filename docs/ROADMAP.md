@@ -17,8 +17,11 @@ Design system (Ink/Ivory/Sand/Forest, Geist + Plex Arabic, RTL), i18n AR/EN, gue
 ## Phase 03 — Core experience ✅ (vertical slice)
 Guest discovery feed, bilingual search, category chips, sorting, product evaluation (offers comparison, best verified offer, similar items), retailer handoff with affiliate disclosure.
 
-## Phase 04 — Shopping Memory ⏳
-Manual order intake live (on-device). Receipt/order import, shared-product intake, likes/dislikes feedback, corrections, disable learning, export/delete (export/delete UI already live).
+## Phase 04 — Shopping Memory 🚧
+- [x] Manual order intake (on-device) — PR #14
+- [x] Likes / dislikes / corrections signal model, gated by learning toggle; export/delete include signals — PR pending (issue #12)
+- [ ] Shared-product intake
+- [ ] Personalized discovery ranking (fed by signals) — #13
 
 ## Phase 05 — Autonomous shopping ⏳
 Persistent requests (model exists), requirements confirm flow, shared catalogue monitoring, qualified match notifications, pause/expire.
