@@ -1,4 +1,4 @@
-See https://help.github.com/articles/ignoring-files/ for more information.
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
 node_modules
@@ -28,20 +28,27 @@ node_modules
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-*.log
+.pnpm-debug.log*
 
-# env files
+# env files (can opt-in for committing if needed)
 .env*
 
 # vercel
 .vercel
 
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+local-*
+.claude
+.z-ai-config
+*.log
+dev.log
+dev.out.log
+test
+prompt
 
-# database
-db/*.db
-
-# generated demo imagery (regenerate via scripts/gen-images.sh)
-public/products/
+server.log
+# Skills directory
+/skills/
