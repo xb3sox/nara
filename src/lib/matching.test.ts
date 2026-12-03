@@ -266,6 +266,13 @@ describe("brandMatches / normalizeBrandText", () => {
     // mid-word must NOT match — that would silently relax a hard constraint
     expect(brandMatches("ada", sada)).toBe(false);
     expect(brandMatches("tudio", sada)).toBe(false);
+    // conservative misses pinned as regressions guards (PR #30 review):
+    // word order is not normalized — a reversed multi-word query is an honest miss
+    expect(brandMatches("studio sada", sada)).toBe(false);
+    // partial multi-word prefix must not match (word-complete prefix only: nq + " ")
+    expect(brandMatches("sada st", sada)).toBe(false);
+    // punctuation is not stripped — an honest miss, never a fuzzy guess
+    expect(brandMatches("sada.", sada)).toBe(false);
   });
 
   test("bidirectional: EN query matches the AR name and vice versa", () => {

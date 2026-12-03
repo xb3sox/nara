@@ -31,3 +31,6 @@ jobs:
 
       - name: Typecheck
         run: bun x tsc --noEmit
+
+      - name: Unit tests
+        run: bun test

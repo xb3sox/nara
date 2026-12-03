@@ -22,11 +22,11 @@ Guest discovery feed, bilingual search, category chips, sorting, product evaluat
 - [x] Likes / dislikes / corrections signal model, gated by learning toggle; export/delete include signals — PR #16 (#12)
 - [x] Polish: destructive-delete confirm, badge hydration gating, Arabic dual/plural — PR #17 (#15)
 - [ ] Shared-product intake
-- [x] Personalized discovery ranking (fed by signals, client-side) — PR pending (#13)
+- [x] Personalized discovery ranking (fed by signals, client-side) — PR #21 (#13)
 
 ## Phase 05 — Autonomous shopping 🚧
-- [x] M1: Persistent request intake + requirements confirm flow (Requests tab, pause/resume, 30-day on-device expiry) — #24, PR pending
-- [x] M2: Qualified matching vs shared catalogue — client-side constraint engine (category/brand/budget/stock, never relaxed), why-row evidence EN/AR, offer freshness (live/stale) — #25, PR pending
+- [x] M1: Persistent request intake + requirements confirm flow (Requests tab, pause/resume, 30-day on-device expiry) — #24, PR #28
+- [x] M2: Qualified matching vs shared catalogue — client-side constraint engine (category/brand/budget/stock, never relaxed), why-row evidence EN/AR, offer freshness (live/stale) — #25, PR #30
 - [ ] M3: Qualified match notifications
 
 ## Phase 06 — Purchase lifecycle ⏳
