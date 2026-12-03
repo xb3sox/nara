@@ -16,18 +16,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import type { Dict, Lang } from "@/lib/i18n";
+import { formatDate } from "@/lib/dates";
 import { formatPriceExact, useNara, type Order } from "@/lib/store";
 import { OrderFormDialog } from "./order-form-dialog";
-
-// "ar-SA-u-ca-gregory" is critical — plain ar-SA silently renders Hijri dates.
-function formatDate(iso: string, lang: Lang) {
-  const d = new Date(`${iso}T00:00:00`);
-  return new Intl.DateTimeFormat(lang === "ar" ? "ar-SA-u-ca-gregory" : "en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  }).format(d);
-}
 
 export function OrdersTab({ lang, t, goDiscover }: { lang: Lang; t: Dict; goDiscover: () => void }) {
   const [formOpen, setFormOpen] = useState(false);

@@ -20,12 +20,12 @@ import type { Dict } from "@/lib/i18n";
 import { useNara } from "@/lib/store";
 
 export function YouTab({ t }: { t: Dict }) {
-  const { lang, setLang, learning, toggleLearning, saved, orders, signals, clearAll } = useNara();
+  const { lang, setLang, learning, toggleLearning, saved, orders, requests, signals, clearAll } = useNara();
   const { toast } = useToast();
 
   const exportData = () => {
     const payload = JSON.stringify(
-      { exportedAt: new Date().toISOString(), lang, learning, saved, orders, signals },
+      { exportedAt: new Date().toISOString(), lang, learning, saved, orders, requests, signals },
       null,
       2
     );
@@ -88,7 +88,8 @@ export function YouTab({ t }: { t: Dict }) {
       {/* data controls */}
       <div className="rounded-2xl border bg-card p-5">
         <p className="mb-1 text-xs text-muted-foreground">
-          {t.savedCount(saved.length)} · {t.ordersCount(orders.length)} · {t.signalsCount(signals.length)}
+          {t.savedCount(saved.length)} · {t.ordersCount(orders.length)} · {t.requestsCount(requests.length)} ·{" "}
+          {t.signalsCount(signals.length)}
         </p>
         <div className="flex flex-col gap-2">
           <Button variant="outline" onClick={exportData} className="justify-start gap-2">

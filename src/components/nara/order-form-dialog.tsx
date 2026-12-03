@@ -24,13 +24,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import type { Dict, Lang } from "@/lib/i18n";
 import type { RetailerView } from "@/lib/catalogue";
+import { todayIso } from "@/lib/dates";
 import { useNara } from "@/lib/store";
-
-// Local "today" as YYYY-MM-DD. Never toISOString() — it's UTC and wrong after 21:00 Riyadh.
-function todayIso() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
 
 type FieldErrors = Partial<Record<"retailer" | "date" | "total", string>>;
 
