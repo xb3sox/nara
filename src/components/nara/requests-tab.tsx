@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   CalendarClock,
   ClipboardCheck,
@@ -9,6 +10,7 @@ import {
   Pause,
   Play,
   Plus,
+  SearchCheck,
   Trash2,
 } from "lucide-react";
 import {
@@ -27,10 +29,23 @@ import { useToast } from "@/hooks/use-toast";
 import { categories, type Dict, type Lang } from "@/lib/i18n";
 import { formatDate, todayIso } from "@/lib/dates";
 import { formatPriceExact, isRequestExpired, useNara, type Request } from "@/lib/store";
+import type { MatchProduct } from "@/lib/catalogue";
+import { matchRequest, type RequestMatch } from "@/lib/matching";
 import { cn } from "@/lib/utils";
 import { RequestFormDialog } from "./request-form-dialog";
+import { RequestMatches } from "./request-matches";
 
-export function RequestsTab({ lang, t, goDiscover }: { lang: Lang; t: Dict; goDiscover: () => void }) {
+export function RequestsTab({
+  lang,
+  t,
+  goDiscover,
+  onOpen,
+}: {
+  lang: Lang;
+  t: Dict;
+  goDiscover: () => void;
+  onOpen: (slug: string) => void;
+}) {
   const [formOpen, setFormOpen] = useState(false);
   const requests = useNara((s) => s.requests);
   const today = todayIso();
@@ -43,9 +58,41 @@ export function RequestsTab({ lang, t, goDiscover }: { lang: Lang; t: Dict; goDi
       (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0)
   );
 
+  // Matches are derived state (request × public catalogue at render time) — never
+  // stored, never ranked by affinity, never gated by the learning toggle.
+  // The catalogue fetch is public data with ZERO request data in the URL — requests
+  // never leave this device.
+  const hasActiveRequests = sorted.some((r) => r.status === "active" && !isRequestExpired(r, today));
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: ["match-catalogue"],
+    enabled: hasActiveRequests,
+    queryFn: async () => {
+      const r = await fetch("/api/products?include=offers");
+      if (!r.ok) throw new Error("catalogue_unavailable");
+      return (await r.json()) as { products: MatchProduct[] };
+    },
+  });
+  const catalogue = data?.products;
+  const matching = isPending && hasActiveRequests;
+  const retryMatch = () => refetch();
+
+  // Keyed by request id. Expiry is NOT re-checked here on purpose: each card
+  // already derives `expired` from a fresh `today` at render time and hides the
+  // match section for expired requests — the map is a conservative superset and
+  // display gating stays exact (expiry is derived truth, never stored).
+  const matchesById = useMemo(() => {
+    if (!catalogue) return new Map<string, RequestMatch[]>();
+    return new Map(
+      requests
+        .filter((r) => r.status === "active")
+        .map((r) => [r.id, matchRequest(r, catalogue)] as const)
+    );
+  }, [requests, catalogue]);
+
   const steps = [
     { icon: ClipboardPen, text: t.requestsStep1 },
     { icon: ClipboardCheck, text: t.confirmRequirements },
+    { icon: SearchCheck, text: t.requestsStepMatch },
     { icon: CalendarClock, text: t.requestsStep3 },
   ];
 
@@ -79,7 +126,18 @@ export function RequestsTab({ lang, t, goDiscover }: { lang: Lang; t: Dict; goDi
           </div>
           <ul className="space-y-3">
             {sorted.map((r) => (
-              <RequestCard key={r.id} request={r} lang={lang} t={t} today={today} />
+              <RequestCard
+                key={r.id}
+                request={r}
+                lang={lang}
+                t={t}
+                today={today}
+                matches={matchesById.get(r.id) ?? []}
+                matching={matching}
+                matchError={isError}
+                retryMatch={retryMatch}
+                onOpen={onOpen}
+              />
             ))}
           </ul>
         </>
@@ -110,11 +168,21 @@ function RequestCard({
   lang,
   t,
   today,
+  matches,
+  matching,
+  matchError,
+  retryMatch,
+  onOpen,
 }: {
   request: Request;
   lang: Lang;
   t: Dict;
   today: string;
+  matches: RequestMatch[];
+  matching: boolean;
+  matchError: boolean;
+  retryMatch: () => void;
+  onOpen: (slug: string) => void;
 }) {
   const toggleRequestStatus = useNara((s) => s.toggleRequestStatus);
   const deleteRequest = useNara((s) => s.deleteRequest);
@@ -202,6 +270,25 @@ function RequestCard({
           : t.expiresOn(formatDate(request.expiresAt, lang))}
       </p>
       {request.note ? <p className="mt-2 text-xs text-muted-foreground">{request.note}</p> : null}
+
+      {/* Match section — active & unexpired requests only. Paused → muted notice
+          (explicit user choice, no matches shown). Expired → nothing (terminal,
+          matching M1's pause/delete semantics). */}
+      {expired ? null : paused ? (
+        <p className="mt-3 border-t pt-3 text-xs text-muted-foreground">{t.matchesPaused}</p>
+      ) : (
+        <div className="mt-3 border-t pt-3">
+          <RequestMatches
+            matches={matches}
+            loading={matching}
+            error={matchError}
+            retry={retryMatch}
+            lang={lang}
+            t={t}
+            onOpen={onOpen}
+          />
+        </div>
+      )}
     </li>
   );
 }

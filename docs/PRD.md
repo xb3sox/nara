@@ -16,7 +16,7 @@ Five destinations only: **Discover · Saved · Requests · Orders · You**. Gues
 - Evaluate: product sheet with per-retailer offers — price, shipping, stock, verified badge, best-offer highlight, affiliate disclosure, demo-data label, size guidance from evidence text only.
 - Save: guest saves via persisted local store (heart + Saved tab + badge counts).
 - Orders: manual order confirmation — guest receipt intake (retailer, date, total, note), on-device records + honest empty state + how-it-works (Phase 06 preview).
-- Requests: persistent shopping requests («دوّر لي») — bilingual intake with requirements confirm step, pause/resume, 30-day on-device expiry (matching unlocks in a later phase).
+- Requests: persistent shopping requests («دوّر لي») — bilingual intake with requirements confirm step, pause/resume, 30-day on-device expiry; qualified matching against the shared catalogue (computed on-device, zero PII off-device): hard constraints only (category, brand, budget, in-stock SAR offers) — never relaxed, never auto-purchased; "why this match" evidence in EN/AR, offer freshness (live/stale) and demo labelling, external retailer handoff only.
 - You: language, Shopping Memory toggle, export/delete data, privacy note. All local-only.
 - Try-on: feature-flagged placeholder (disabled) until provider validated.
 

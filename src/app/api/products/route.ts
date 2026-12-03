@@ -1,11 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { toCard } from "@/lib/catalogue";
+import { toCard, toMatchProduct } from "@/lib/catalogue";
 
 // GET /api/products?q=&category=&sort=  → guest-friendly feed + search
+// GET /api/products?include=offers     → full catalogue with offers attached (request matching)
 export async function GET(req: NextRequest) {
   try {
     const sp = req.nextUrl.searchParams;
+
+    // Request-matching mode: the full public catalogue with offers + retailer names.
+    // The Requests tab sends NO other params — request data (category/brand/budget)
+    // must never appear in any URL; matching is computed client-side (zero PII off-device).
+    // q/category/sort are ignored in this mode: matching always scans the whole catalogue.
+    if (sp.get("include") === "offers") {
+      const products = await db.product.findMany({
+        include: { brand: true, offers: { include: { retailer: true } } },
+      });
+      const withOffers = products.map(toMatchProduct);
+      return NextResponse.json({ products: withOffers, count: withOffers.length, demo: true });
+    }
+
     const q = (sp.get("q") ?? "").trim().toLowerCase();
     const qRaw = (sp.get("q") ?? "").trim();
     const category = sp.get("category") ?? "";

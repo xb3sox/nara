@@ -26,7 +26,7 @@ Guest discovery feed, bilingual search, category chips, sorting, product evaluat
 
 ## Phase 05 — Autonomous shopping 🚧
 - [x] M1: Persistent request intake + requirements confirm flow (Requests tab, pause/resume, 30-day on-device expiry) — #24, PR pending
-- [ ] M2: Shared catalogue monitoring + request→product matching
+- [x] M2: Qualified matching vs shared catalogue — client-side constraint engine (category/brand/budget/stock, never relaxed), why-row evidence EN/AR, offer freshness (live/stale) — #25, PR pending
 - [ ] M3: Qualified match notifications
 
 ## Phase 06 — Purchase lifecycle ⏳
