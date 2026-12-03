@@ -121,6 +121,17 @@ export function matchRequest(request: Request, products: MatchProduct[]): Reques
   );
 }
 
+/** Unseen match slugs: current match-set identity minus the seen set.
+ *  Pure set-difference in match order (cheapest-first). A slug that was seen
+ *  stays seen — even if it stops matching and later re-qualifies (identity is
+ *  monotonic within a request's life). Result length never exceeds
+ *  `matches.length`, so a badge derived from it can never exceed what's real.
+ *  Bounded growth: seen slugs ≤ catalogue size per request; on-device only. */
+export function unseenMatchSlugs(matches: RequestMatch[], seenSlugs: string[]): string[] {
+  const seen = new Set(seenSlugs);
+  return matches.filter((m) => !seen.has(m.product.slug)).map((m) => m.product.slug);
+}
+
 /** Freshness window (days). Display-only — never gates qualification: a stale
  *  offer is still an honest match, labelled stale. Demo data drifts stale over
  *  time — that's the point (label, don't hide). */

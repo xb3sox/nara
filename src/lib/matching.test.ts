@@ -8,6 +8,7 @@ import {
   matchRequest,
   normalizeBrandText,
   offerFreshness,
+  unseenMatchSlugs,
 } from "@/lib/matching";
 
 // Fixtures mirror the demo catalogue (scripts/seed.ts) — prices, stock and
@@ -57,6 +58,7 @@ function request(r: Partial<Request> = {}): Request {
     status: "active",
     createdAt: "2025-06-01T00:00:00.000Z",
     expiresAt: "2025-07-01",
+    seenSlugs: [],
     ...r,
   };
 }
@@ -289,6 +291,82 @@ describe("brandMatches / normalizeBrandText", () => {
     expect(brandMatches("", sada)).toBe(false);
     expect(brandMatches("   ", sada)).toBe(false);
     expect(brandMatches("ـ", sada)).toBe(false);
+  });
+});
+
+describe("unseenMatchSlugs", () => {
+  test("empty seen → all match slugs, cheapest-first match order preserved", () => {
+    const matches = matchRequest(request({ budgetCap: 380 }), catalogue);
+    expect(matches.map((m) => m.product.slug)).toEqual(["aseel-shirt", "riff-jacket", "base-sneaker"]);
+    expect(unseenMatchSlugs(matches, [])).toEqual(["aseel-shirt", "riff-jacket", "base-sneaker"]);
+  });
+
+  test("all seen → []", () => {
+    const matches = matchRequest(request({ budgetCap: 380 }), catalogue);
+    expect(unseenMatchSlugs(matches, ["aseel-shirt", "riff-jacket", "base-sneaker"])).toEqual([]);
+  });
+
+  test("partial seen → only the unseen remain, still in match order (not seen-order)", () => {
+    const matches = matchRequest(request({ budgetCap: 380 }), catalogue);
+    // seen out of match order on purpose — the result must follow match order
+    expect(unseenMatchSlugs(matches, ["base-sneaker", "aseel-shirt"])).toEqual(["riff-jacket"]);
+  });
+
+  test("identity memory: a seen slug that re-qualifies is not new", () => {
+    // Tight budget → only aseel-shirt (199) qualifies; the user sees it.
+    const tight = matchRequest(request({ budgetCap: 199 }), catalogue);
+    expect(unseenMatchSlugs(tight, [])).toEqual(["aseel-shirt"]);
+    const seen = unseenMatchSlugs(tight, []); // what a mark-seen would union-add
+    // Budget widens → aseel-shirt stays matched alongside riff-jacket (new).
+    const widened = matchRequest(request({ budgetCap: 299 }), catalogue);
+    expect(widened.map((m) => m.product.slug)).toEqual(["aseel-shirt", "riff-jacket"]);
+    expect(unseenMatchSlugs(widened, seen)).toEqual(["riff-jacket"]); // aseel-shirt stays seen
+    // True re-qualification: aseel-shirt goes out of stock (stops matching),
+    // then comes back — identity is monotonic, so it never counts as new again.
+    const outOfStock = product({
+      slug: "aseel-shirt",
+      category: "shirts",
+      nameEn: "Aseel Oversized Shirt",
+      nameAr: "قميص أصيل أوفرسايز",
+      offers: [offer({ price: 199, inStock: false, retailer: namshi })],
+    });
+    const without = matchRequest(request({ budgetCap: 299 }), [outOfStock, riffJacket]);
+    expect(without.map((m) => m.product.slug)).toEqual(["riff-jacket"]); // shirt really dropped out
+    const backIn = product({
+      slug: "aseel-shirt",
+      category: "shirts",
+      nameEn: "Aseel Oversized Shirt",
+      nameAr: "قميص أصيل أوفرسايز",
+      offers: [offer({ price: 199, retailer: namshi })],
+    });
+    const requalified = matchRequest(request({ budgetCap: 299 }), [backIn, riffJacket]);
+    expect(requalified.map((m) => m.product.slug)).toEqual(["aseel-shirt", "riff-jacket"]);
+    expect(unseenMatchSlugs(requalified, seen)).toEqual(["riff-jacket"]); // re-qualifier NOT new
+  });
+
+  test("price-drop-on-seen is not new — match-set identity unchanged → []", () => {
+    // base-sneaker's cheapest in-stock offer is 359; seen at that price.
+    const before = matchRequest(request({ category: "shoes", budgetCap: 360 }), catalogue);
+    expect(unseenMatchSlugs(before, [])).toEqual(["base-sneaker"]);
+    // The same offer gets cheaper — a price wiggle on something already seen
+    // must never re-trigger "new" (no fabricated urgency).
+    const cheaper = product({
+      slug: "base-sneaker",
+      offers: [offer({ price: 329, retailer: namshi }), offer({ price: 319 })],
+    });
+    const after = matchRequest(request({ category: "shoes", budgetCap: 360 }), [cheaper]);
+    expect(after).toHaveLength(1);
+    expect(unseenMatchSlugs(after, ["base-sneaker"])).toEqual([]);
+  });
+
+  test("defensive: duplicate slugs in seenSlugs don't change the result; length never exceeds matches.length", () => {
+    const matches = matchRequest(request({ budgetCap: 380 }), catalogue);
+    const unseen = unseenMatchSlugs(matches, ["aseel-shirt", "aseel-shirt", "riff-jacket", "riff-jacket"]);
+    expect(unseen).toEqual(["base-sneaker"]);
+    expect(unseen.length).toBeLessThanOrEqual(matches.length);
+    // unseen can never exceed the match set, whatever seenSlugs contains
+    expect(unseenMatchSlugs(matches, []).length).toBeLessThanOrEqual(matches.length);
+    expect(unseenMatchSlugs(matches, ["not-a-slug"]).length).toBeLessThanOrEqual(matches.length);
   });
 });
 

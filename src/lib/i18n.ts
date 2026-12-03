@@ -147,6 +147,10 @@ const raw = {
     viewProduct: "View product",
     showMatches: "Show matches",
     hideMatches: "Hide matches",
+    // unseen-match indicators (badge + per-request "N new" chip)
+    newMatches: (n: number) => (n === 1 ? "1 new" : `${n} new`),
+    newMatchesAnnouncement: (n: number) =>
+      n === 1 ? "1 new match in your requests" : `${n} new matches in your requests`,
     // you
     language: "Language",
     english: "English",
@@ -311,6 +315,17 @@ const raw = {
     viewProduct: "عرض المنتج",
     showMatches: "اعرض المطابقات",
     hideMatches: "إخفاء المطابقات",
+    // unseen-match indicators — feminine agreement (مطابقة), dual + plural forms
+    newMatches: (n: number) =>
+      n === 1 ? "جديدة واحدة" : n === 2 ? "جديدتان" : `${n} جديدة`,
+    newMatchesAnnouncement: (n: number) =>
+      n === 1
+        ? "مطابقة جديدة واحدة في طلباتك"
+        : n === 2
+          ? "مطابقتان جديدتان في طلباتك"
+          : n >= 3 && n <= 10
+            ? `${n} مطابقات جديدة في طلباتك`
+            : `${n} مطابقة جديدة في طلباتك`,
     language: "اللغة",
     english: "English",
     arabic: "العربية",
