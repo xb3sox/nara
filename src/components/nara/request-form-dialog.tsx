@@ -53,12 +53,16 @@ export function RequestFormDialog({
   const [size, setSize] = useState("");
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
+  // Expiry shown on the confirm step, snapshotted when entering it — the date
+  // the user confirms is frozen, not recomputed on every render.
+  const [confirmExpiry, setConfirmExpiry] = useState("");
 
   const titleRef = useRef<HTMLInputElement>(null);
   const budgetRef = useRef<HTMLInputElement>(null);
 
   const resetAll = () => {
     setStep("form");
+    setConfirmExpiry("");
     setTitle("");
     setCategory("");
     setBrand("");
@@ -98,6 +102,7 @@ export function RequestFormDialog({
       else if (errs.budgetCap) budgetRef.current?.focus();
       return;
     }
+    setConfirmExpiry(requestExpiryIso(new Date()));
     setStep("confirm");
   };
 
@@ -118,7 +123,7 @@ export function RequestFormDialog({
   };
 
   // Visible expiry rule: the user sees the exact end date before activating.
-  const expiresAt = requestExpiryIso(new Date());
+  const expiresAt = confirmExpiry;
 
   // "" = any category — guard explicitly: the categories list also has a key:"" ("All")
   // entry which must not leak into the confirm summary.

@@ -106,19 +106,22 @@ export const useNara = create<NaraState>()(
       // The Omit<> signature makes the invariant structural: a request can only be created
       // in `active` state, with id/timestamps/expiry computed by the store — activation is
       // bound to the single call site behind the confirm button in request-form-dialog.
-      addRequest: (r) =>
+      addRequest: (r) => {
+        // Single clock read — createdAt and expiresAt always agree.
+        const now = new Date();
         set((s) => ({
           requests: [
             {
               ...r,
               id: crypto.randomUUID(),
-              createdAt: new Date().toISOString(),
-              expiresAt: requestExpiryIso(new Date()),
+              createdAt: now.toISOString(),
+              expiresAt: requestExpiryIso(now),
               status: "active",
             },
             ...s.requests,
           ],
-        })),
+        }));
+      },
       toggleRequestStatus: (id) =>
         set((s) => ({
           requests: s.requests.map((r) => {

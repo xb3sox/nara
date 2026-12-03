@@ -13,7 +13,7 @@ export function todayIso() {
 
 /** Add calendar days to a date-only ISO string, keeping local-date semantics.
  *  setDate handles month/year rollover. */
-export function addDaysIso(iso: string, days: number) {
+function addDaysIso(iso: string, days: number) {
   const d = new Date(`${iso}T00:00:00`);
   d.setDate(d.getDate() + days);
   return toLocalIsoDate(d);

@@ -158,6 +158,9 @@ function RequestCard({
               size="icon"
               aria-label={paused ? t.resumeRequest : t.pauseRequest}
               onClick={() => {
+                // Fresh read at click time — if the request expired between render
+                // and click, the store no-ops and we must not toast a lie.
+                if (isRequestExpired(request, todayIso())) return;
                 toggleRequestStatus(request.id);
                 toast({ description: paused ? t.requestResumedToast : t.requestPausedToast });
               }}
