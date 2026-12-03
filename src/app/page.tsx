@@ -6,7 +6,9 @@ import { cn } from "@/lib/utils";
 import { dict, type Lang } from "@/lib/i18n";
 import { todayIso } from "@/lib/dates";
 import { isRequestExpired, useNara } from "@/lib/store";
+import { unseenMatchSlugs } from "@/lib/matching";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useRequestMatches } from "@/hooks/use-request-matches";
 import { DiscoverTab } from "@/components/nara/discover-tab";
 import { ProductSheet } from "@/components/nara/product-sheet";
 import { SavedTab } from "@/components/nara/saved-tab";
@@ -25,11 +27,20 @@ export default function NaraApp() {
   const t = dict[lang];
   const isMobile = useIsMobile();
 
-  // Badge counts only ACTIVE, non-expired requests — paused/expired need no attention (honest signal).
+  // Unseen matches across active, unexpired requests — the honest "new match"
+  // signal (identity-based: current qualified slugs minus what the user has
+  // actually seen). Computed at render time off the shared match hook — plain
+  // code, no memo; unknown (loading/error/no catalogue) simply contributes 0.
+  // Never fabricated: the badge can't exceed the real match set.
+  const { matchesById } = useRequestMatches();
   const today = todayIso();
-  const activeRequests = requests.filter(
-    (r) => r.status === "active" && !isRequestExpired(r, today)
-  ).length;
+  const unseenMatches = requests.reduce(
+    (sum, r) =>
+      r.status === "active" && !isRequestExpired(r, today)
+        ? sum + unseenMatchSlugs(matchesById.get(r.id) ?? [], r.seenSlugs).length
+        : sum,
+    0
+  );
 
   const [tab, setTab] = useState<Tab>("discover");
   const [openSlug, setOpenSlug] = useState<string | null>(null);
@@ -51,7 +62,10 @@ export default function NaraApp() {
   const tabs: { key: Tab; label: string; icon: typeof Compass; badge?: number }[] = [
     { key: "discover", label: t.discover, icon: Compass },
     { key: "saved", label: t.savedTab, icon: Heart, badge: mounted ? savedCount : 0 },
-    { key: "requests", label: t.requests, icon: ClipboardList, badge: mounted ? activeRequests : 0 },
+    // Badge = UNSEEN MATCH count (not the active-request count — that stays
+    // visible in-tab via requestsCount). Appears only when something real
+    // happened; clears when the user actually views the matches.
+    { key: "requests", label: t.requests, icon: ClipboardList, badge: mounted ? unseenMatches : 0 },
     { key: "orders", label: t.orders, icon: Package, badge: mounted ? ordersCount : 0 },
     { key: "you", label: t.you, icon: UserRound },
   ];
@@ -61,6 +75,14 @@ export default function NaraApp() {
       {/* header */}
       <header className="sticky top-0 z-40 border-b border-border/70 bg-ivory/90 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
+          {/* Polite live region — the calm, text-only announcement of unseen
+              matches (mounted-gated so SSR and first client render agree on "").
+              Content changes announce once per change; clearing announces
+              nothing. The mobile badge has no text label, so this carries the
+              meaning for screen-reader users. */}
+          <span role="status" className="sr-only">
+            {mounted && unseenMatches > 0 ? t.newMatchesAnnouncement(unseenMatches) : ""}
+          </span>
           <button
             type="button"
             onClick={() => setTab("discover")}

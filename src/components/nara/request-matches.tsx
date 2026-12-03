@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { ChevronDown, ExternalLink, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,19 +9,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { categories, type Dict, type Lang } from "@/lib/i18n";
 import { formatDate, toLocalIsoDate } from "@/lib/dates";
-import { formatPriceExact } from "@/lib/store";
-import { offerFreshness, type RequestMatch, type WhyRow } from "@/lib/matching";
+import { formatPriceExact, useNara } from "@/lib/store";
+import { offerFreshness, unseenMatchSlugs, type RequestMatch, type WhyRow } from "@/lib/matching";
 
 /** Per-request match section, rendered inside a RequestCard (active, unexpired
  *  requests only). Matches are DERIVED client-side from the public catalogue —
- *  nothing about the request is ever sent anywhere, and nothing is stored.
- *  Rendering is interaction-gated (Requests tab) + client-data-only, so it can
- *  never cause a hydration mismatch. */
+ *  nothing about the request is ever sent anywhere, and only the SEEN SLUGS are
+ *  stored (on-device, in the request itself). Rendering is interaction-gated
+ *  (Requests tab) + client-data-only, so it can never cause a hydration
+ *  mismatch. */
 export function RequestMatches({
   matches,
   loading,
   error,
   retry,
+  requestId,
+  seenSlugs,
   lang,
   t,
   onOpen,
@@ -30,6 +33,8 @@ export function RequestMatches({
   loading: boolean;
   error: boolean;
   retry: () => void;
+  requestId: string;
+  seenSlugs: string[];
   lang: Lang;
   t: Dict;
   onOpen: (slug: string) => void;
@@ -66,16 +71,29 @@ export function RequestMatches({
     );
   }
 
-  return <MatchList matches={matches} lang={lang} t={t} onOpen={onOpen} />;
+  return (
+    <MatchList
+      matches={matches}
+      requestId={requestId}
+      seenSlugs={seenSlugs}
+      lang={lang}
+      t={t}
+      onOpen={onOpen}
+    />
+  );
 }
 
 function MatchList({
   matches,
+  requestId,
+  seenSlugs,
   lang,
   t,
   onOpen,
 }: {
   matches: RequestMatch[];
+  requestId: string;
+  seenSlugs: string[];
   lang: Lang;
   t: Dict;
   onOpen: (slug: string) => void;
@@ -84,14 +102,43 @@ function MatchList({
   // multi-request list stays scannable.
   const [open, setOpen] = useState(false);
 
+  // Unseen = current match-set identity minus the seen set (pure, render-time —
+  // no memo: fresh identity per render is exactly the semantics we want).
+  const unseen = unseenMatchSlugs(matches, seenSlugs);
+
+  // Mark-seen: a match is seen when its section is EXPANDED — and continuously
+  // while it stays open (a match delivered into a list the user is staring at
+  // is seen by definition; leaving a "new" chip on it would be a stale lie).
+  // The action union-adds and early-returns the same state when nothing is
+  // new, so repeated fires are free (no re-render, no loop).
+  const markMatchesSeen = useNara((s) => s.markMatchesSeen);
+  const matchSlugs = matches.map((m) => m.product.slug);
+  useEffect(() => {
+    if (open) markMatchesSeen(requestId, matchSlugs);
+  }, [open, requestId, matchSlugs, markMatchesSeen]);
+
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger
-        aria-label={open ? t.hideMatches : t.showMatches}
+        aria-label={
+          (open ? t.hideMatches : t.showMatches) +
+          ` — ${t.matchesCount(matches.length)}` +
+          (unseen.length > 0 ? ` · ${t.newMatches(unseen.length)}` : "")
+        }
         className="flex w-full items-center justify-between gap-2 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <span className="rounded-full bg-forest/10 px-2 py-0.5 text-[11px] font-medium text-forest">
-          {t.matchesCount(matches.length)}
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span className="rounded-full bg-forest/10 px-2 py-0.5 text-[11px] font-medium text-forest">
+            {t.matchesCount(matches.length)}
+          </span>
+          {/* "N new" — solid forest/ivory, distinct from the soft count chip.
+              Renders only when something is genuinely unseen (never a bare
+              "0 new" lie). RTL-safe inline chip (logical layout only). */}
+          {unseen.length > 0 && (
+            <span className="rounded-full bg-forest px-2 py-0.5 text-[11px] font-medium text-ivory">
+              {t.newMatches(unseen.length)}
+            </span>
+          )}
         </span>
         <ChevronDown
           className={cn(

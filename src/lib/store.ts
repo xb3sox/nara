@@ -42,6 +42,11 @@ export type Request = {
   status: RequestStatus; // active | paused — expiry is DERIVED from expiresAt, never a stored status
   createdAt: string; // full ISO timestamp of intake (like orders/signals)
   expiresAt: string; // ISO "YYYY-MM-DD" local-date semantics = local date of createdAt + 30 days (last valid day)
+  /** Product slugs whose match the user has SEEN (match section expanded).
+   *  Identity-based: a slug stays seen for the request's life — price drops on
+   *  seen matches never re-trigger "new". Bounded by catalogue size; dies with
+   *  the request (30-day, delete-only). On-device only, like the rest of Request. */
+  seenSlugs: string[];
 };
 
 export const REQUEST_TTL_DAYS = 30;
@@ -73,9 +78,10 @@ type NaraState = {
   isSaved: (slug: string) => boolean;
   addOrder: (o: Omit<Order, "id" | "createdAt">) => void;
   deleteOrder: (id: string) => void;
-  addRequest: (r: Omit<Request, "id" | "createdAt" | "expiresAt" | "status">) => void;
+  addRequest: (r: Omit<Request, "id" | "createdAt" | "expiresAt" | "status" | "seenSlugs">) => void;
   toggleRequestStatus: (id: string) => void; // active ⇄ paused; no-op on an expired request
   deleteRequest: (id: string) => void;
+  markMatchesSeen: (requestId: string, slugs: string[]) => void; // union-add seen slugs (no-op-safe)
   setPreference: (productId: string, kind: "like" | "dislike" | null) => void;
   preferenceFor: (productId: string) => "like" | "dislike" | null;
   addCorrection: (productId: string, note: string) => void;
@@ -108,6 +114,8 @@ export const useNara = create<NaraState>()(
       // bound to the single call site behind the confirm button in request-form-dialog.
       addRequest: (r) => {
         // Single clock read — createdAt and expiresAt always agree.
+        // seenSlugs: [] — a fresh request starts with nothing seen; intake can
+        // never claim the user has laid eyes on matches they haven't seen yet.
         const now = new Date();
         set((s) => ({
           requests: [
@@ -117,6 +125,7 @@ export const useNara = create<NaraState>()(
               createdAt: now.toISOString(),
               expiresAt: requestExpiryIso(now),
               status: "active",
+              seenSlugs: [],
             },
             ...s.requests,
           ],
@@ -133,6 +142,22 @@ export const useNara = create<NaraState>()(
           }),
         })),
       deleteRequest: (id) => set((s) => ({ requests: s.requests.filter((r) => r.id !== id) })),
+      // Mark matched products as seen (match section expanded). Union-add only —
+      // a slug stays seen for the request's life. Same-state early-return keeps
+      // repeated calls free (the MatchList effect fires on every render while
+      // open; zustand skips notification on Object.is → no re-render, no loop).
+      markMatchesSeen: (requestId, slugs) =>
+        set((s) => {
+          const request = s.requests.find((r) => r.id === requestId);
+          if (!request || slugs.length === 0) return s; // same state → no-op
+          const fresh = slugs.filter((slug) => !request.seenSlugs.includes(slug));
+          if (fresh.length === 0) return s; // everything already seen → no-op
+          return {
+            requests: s.requests.map((r) =>
+              r.id === requestId ? { ...r, seenSlugs: [...r.seenSlugs, ...fresh] } : r
+            ),
+          };
+        }),
       // --- Shopping Memory signals (all gated by the learning toggle — never recorded when off) ---
       setPreference: (productId, kind) => {
         if (!get().learning) return; // gate: learning off → nothing recorded
@@ -168,6 +193,21 @@ export const useNara = create<NaraState>()(
     }),
     {
       name: "nara-store",
+      version: 1,
+      // v0 (M1/M2) requests lack `seenSlugs`. The migration is additive-only:
+      // seenSlugs: [] is the honest default — it never claims a match was seen
+      // (M2 didn't track it), so pre-M3 matches re-surface as "new" exactly
+      // once, then clear forever. Fabricating "seen" would be worse.
+      migrate: (persisted, version) => {
+        const s = persisted as Partial<NaraState>; // persisted is `unknown` — cast once
+        if (version < 1) {
+          s.requests = (Array.isArray(s.requests) ? s.requests : []).map((r) => ({
+            ...r,
+            seenSlugs: Array.isArray(r.seenSlugs) ? r.seenSlugs : [],
+          }));
+        }
+        return s as NaraState;
+      },
       partialize: (s) => ({
         lang: s.lang,
         learning: s.learning,

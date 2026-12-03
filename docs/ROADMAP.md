@@ -27,7 +27,7 @@ Guest discovery feed, bilingual search, category chips, sorting, product evaluat
 ## Phase 05 — Autonomous shopping 🚧
 - [x] M1: Persistent request intake + requirements confirm flow (Requests tab, pause/resume, 30-day on-device expiry) — #24, PR #28
 - [x] M2: Qualified matching vs shared catalogue — client-side constraint engine (category/brand/budget/stock, never relaxed), why-row evidence EN/AR, offer freshness (live/stale) — #25, PR #30
-- [ ] M3: Qualified match notifications
+- [x] M3: Qualified match notifications — identity-based seen-state (`Request.seenSlugs`), tab badge = Σ unseen matches, per-request "N new" chips, mark-seen on expand, v0→v1 persist migration — #26
 
 ## Phase 06 — Purchase lifecycle ⏳
 Purchase records, attribution, tracking links, return deadlines, feedback (Orders tab empty-state live).
