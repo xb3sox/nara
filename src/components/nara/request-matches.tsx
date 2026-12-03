@@ -1,0 +1,223 @@
+"use client";
+
+import { useState } from "react";
+import Image from "next/image";
+import { ChevronDown, ExternalLink, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { categories, type Dict, type Lang } from "@/lib/i18n";
+import { formatDate, toLocalIsoDate } from "@/lib/dates";
+import { formatPriceExact } from "@/lib/store";
+import { offerFreshness, type RequestMatch, type WhyRow } from "@/lib/matching";
+
+/** Per-request match section, rendered inside a RequestCard (active, unexpired
+ *  requests only). Matches are DERIVED client-side from the public catalogue —
+ *  nothing about the request is ever sent anywhere, and nothing is stored.
+ *  Rendering is interaction-gated (Requests tab) + client-data-only, so it can
+ *  never cause a hydration mismatch. */
+export function RequestMatches({
+  matches,
+  loading,
+  error,
+  retry,
+  lang,
+  t,
+  onOpen,
+}: {
+  matches: RequestMatch[];
+  loading: boolean;
+  error: boolean;
+  retry: () => void;
+  lang: Lang;
+  t: Dict;
+  onOpen: (slug: string) => void;
+}) {
+  if (loading) {
+    return (
+      <div className="space-y-2" aria-busy="true">
+        {/* No count while loading — a rendered "0 matches" would be a lie. */}
+        <p className="text-xs text-muted-foreground">{t.matchesChecking}</p>
+        <Skeleton className="h-24 w-full rounded-xl" />
+        <Skeleton className="h-24 w-full rounded-xl" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="text-xs text-muted-foreground">{t.error}</p>
+        <Button variant="outline" size="sm" onClick={retry}>
+          {t.retry}
+        </Button>
+      </div>
+    );
+  }
+
+  if (matches.length === 0) {
+    // The honest zero state — no chevron, no guessed match. nara keeps watching.
+    return (
+      <div className="space-y-1">
+        <p className="text-xs font-medium">{t.matchesEmpty}</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">{t.matchesEmptyHint}</p>
+      </div>
+    );
+  }
+
+  return <MatchList matches={matches} lang={lang} t={t} onOpen={onOpen} />;
+}
+
+function MatchList({
+  matches,
+  lang,
+  t,
+  onOpen,
+}: {
+  matches: RequestMatch[];
+  lang: Lang;
+  t: Dict;
+  onOpen: (slug: string) => void;
+}) {
+  // Collapsed by default — the count chip is the honest top-line signal and a
+  // multi-request list stays scannable.
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger
+        aria-label={open ? t.hideMatches : t.showMatches}
+        className="flex w-full items-center justify-between gap-2 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span className="rounded-full bg-forest/10 px-2 py-0.5 text-[11px] font-medium text-forest">
+          {t.matchesCount(matches.length)}
+        </span>
+        <ChevronDown
+          className={cn(
+            "size-4 shrink-0 text-muted-foreground transition-transform",
+            open && "rotate-180"
+          )}
+          aria-hidden
+        />
+      </CollapsibleTrigger>
+      <CollapsibleContent className="mt-3 space-y-3">
+        <ul className="space-y-3">
+          {matches.map((m) => (
+            <MatchRow key={m.product.slug} match={m} lang={lang} t={t} onOpen={onOpen} />
+          ))}
+        </ul>
+        {/* Disclosure footer — verbatim product-sheet pattern (demo + affiliate). */}
+        <p className="text-[11px] leading-relaxed text-muted-foreground">
+          {t.demoNote} {t.affiliate}
+        </p>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+function MatchRow({
+  match,
+  lang,
+  t,
+  onOpen,
+}: {
+  match: RequestMatch;
+  lang: Lang;
+  t: Dict;
+  onOpen: (slug: string) => void;
+}) {
+  const { product, bestOffer, why } = match;
+  const name = lang === "ar" ? product.nameAr : product.nameEn;
+  const brand = lang === "ar" ? product.brand.nameAr : product.brand.nameEn;
+  const retailer = lang === "ar" ? bestOffer.retailer.nameAr : bestOffer.retailer.nameEn;
+  const fresh = offerFreshness(bestOffer.verifiedAt, new Date());
+  const checkedOn = formatDate(toLocalIsoDate(new Date(bestOffer.verifiedAt)), lang);
+
+  return (
+    <li className="flex gap-3 rounded-xl border p-3">
+      {/* thumbnail — demo-labelled, never hidden (label, don't hide) */}
+      <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-sand">
+        <Image src={product.imageUrl} alt={name} fill sizes="56px" className="object-cover" />
+        {product.isDemo && (
+          <span className="absolute inset-x-0 bottom-0 truncate bg-ivory/90 px-0.5 py-px text-center text-[8px] font-medium leading-tight text-ink/70">
+            {t.demoBadge}
+          </span>
+        )}
+      </div>
+
+      <div className="min-w-0 flex-1 space-y-2">
+        <div>
+          <p className="truncate text-sm font-medium">{name}</p>
+          <p className="text-[11px] text-muted-foreground">{brand}</p>
+        </div>
+
+        {/* best qualifying offer line: retailer · verified · freshness · checked date */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <span className="text-muted-foreground">{retailer}</span>
+          {bestOffer.retailer.verified && (
+            <ShieldCheck className="size-3.5 shrink-0 text-forest" aria-label={t.verified} />
+          )}
+          <span
+            className={cn(
+              "rounded-full px-2 py-0.5 text-[10px] font-medium",
+              fresh === "live" ? "bg-forest/10 text-forest" : "bg-muted text-muted-foreground"
+            )}
+          >
+            {fresh === "live" ? t.offerLive : t.offerStale}
+          </span>
+          <span className="text-muted-foreground">{t.offerChecked(checkedOn)}</span>
+        </div>
+
+        {/* price + retailer handoff (external deep link, same rel as the sheet) */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-semibold">{formatPriceExact(bestOffer.price, lang)}</span>
+          <Button asChild size="sm" className="gap-1.5">
+            <a href={bestOffer.url} target="_blank" rel="noopener noreferrer nofollow">
+              <ExternalLink className="size-3.5 rtl:-scale-x-100" aria-hidden />
+              {t.goToStore}
+            </a>
+          </Button>
+        </div>
+
+        {/* why this match — constraint evidence, one chip per WhyRow.
+            Flex order is RTL-safe: chips wrap, no string joining. */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-medium text-muted-foreground">{t.whyMatch}:</span>
+          {why.map((w, i) => (
+            <span
+              key={i}
+              className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground"
+            >
+              {whyRowText(w, lang, t)}
+            </span>
+          ))}
+        </div>
+
+        {/* full evaluation surface — all offers, affiliate disclosure, demo note */}
+        <div>
+          <Button variant="ghost" size="sm" onClick={() => onOpen(product.slug)}>
+            {t.viewProduct}
+          </Button>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/** Render one structured WhyRow in the current language. Every row is pass
+ *  evidence — matches only exist when every applied constraint passes. */
+function whyRowText(w: WhyRow, lang: Lang, t: Dict): string {
+  switch (w.kind) {
+    case "category": {
+      const cat = w.categoryKey ? categories.find((c) => c.key === w.categoryKey) : undefined;
+      return `${t.category}: ${cat ? (lang === "ar" ? cat.ar : cat.en) : t.anyCategory}`;
+    }
+    case "brand":
+      return `${t.brand}: ${lang === "ar" ? w.brandNameAr : w.brandNameEn}`;
+    case "budget":
+      return t.whyBudget(formatPriceExact(w.price, lang), formatPriceExact(w.cap, lang));
+    case "stock":
+      return t.inStock;
+  }
+}

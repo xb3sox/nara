@@ -8,6 +8,7 @@ export type OfferView = {
   inStock: boolean;
   shipping: string;
   url: string;
+  verifiedAt: string; // ISO — freshness display (live/stale), never a match constraint
 };
 
 export type RetailerView = { slug: string; nameEn: string; nameAr: string; verified: boolean };
@@ -63,6 +64,28 @@ export function toCard(p: {
   };
 }
 
+/** Map Prisma offers to OfferView (in-stock first, then price asc) —
+ *  shared by toDetail and toMatchProduct. */
+function toOfferViews(offers: Prisma.OfferGetPayload<{ include: { retailer: true } }>[]): OfferView[] {
+  return offers
+    .slice()
+    .sort((a, b) => Number(a.inStock) * -1 || a.price - b.price)
+    .map((o) => ({
+      retailer: {
+        slug: o.retailer.slug,
+        nameEn: o.retailer.nameEn,
+        nameAr: o.retailer.nameAr,
+        verified: o.retailer.verified,
+      },
+      price: o.price,
+      currency: o.currency,
+      inStock: o.inStock,
+      shipping: o.shipping,
+      url: o.url,
+      verifiedAt: o.verifiedAt.toISOString(),
+    }));
+}
+
 export function toDetail(p: Prisma.ProductGetPayload<{ include: { brand: true; offers: { include: { retailer: true } } } }>): ProductDetail {
   const card = toCard(p);
   return {
@@ -70,21 +93,17 @@ export function toDetail(p: Prisma.ProductGetPayload<{ include: { brand: true; o
     descEn: p.descEn,
     descAr: p.descAr,
     tags: p.tags ? p.tags.split(",").map((t) => t.trim()).filter(Boolean) : [],
-    offers: p.offers
-      .slice()
-      .sort((a, b) => Number(a.inStock) * -1 || a.price - b.price)
-      .map((o) => ({
-        retailer: {
-          slug: o.retailer.slug,
-          nameEn: o.retailer.nameEn,
-          nameAr: o.retailer.nameAr,
-          verified: o.retailer.verified,
-        },
-        price: o.price,
-        currency: o.currency,
-        inStock: o.inStock,
-        shipping: o.shipping,
-        url: o.url,
-      })),
+    offers: toOfferViews(p.offers),
   };
+}
+
+/** Full-catalogue view for request matching (GET /api/products?include=offers):
+ *  ProductCard + offers, mapped exactly like toDetail. Matching itself is pure
+ *  and client-side (src/lib/matching.ts) — requests never leave the device. */
+export type MatchProduct = ProductCard & { offers: OfferView[] };
+
+export function toMatchProduct(
+  p: Prisma.ProductGetPayload<{ include: { brand: true; offers: { include: { retailer: true } } } }>
+): MatchProduct {
+  return { ...toCard(p), offers: toOfferViews(p.offers) };
 }
