@@ -24,8 +24,10 @@ Guest discovery feed, bilingual search, category chips, sorting, product evaluat
 - [ ] Shared-product intake
 - [x] Personalized discovery ranking (fed by signals, client-side) — PR pending (#13)
 
-## Phase 05 — Autonomous shopping ⏳
-Persistent requests (model exists), requirements confirm flow, shared catalogue monitoring, qualified match notifications, pause/expire.
+## Phase 05 — Autonomous shopping 🚧
+- [x] M1: Persistent request intake + requirements confirm flow (Requests tab, pause/resume, 30-day on-device expiry) — #24, PR pending
+- [ ] M2: Shared catalogue monitoring + request→product matching
+- [ ] M3: Qualified match notifications
 
 ## Phase 06 — Purchase lifecycle ⏳
 Purchase records, attribution, tracking links, return deadlines, feedback (Orders tab empty-state live).

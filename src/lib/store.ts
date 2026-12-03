@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { todayIso, toLocalIsoDate } from "@/lib/dates";
 import type { Lang } from "@/lib/i18n";
 
 /** A guest-confirmed purchase. On-device only — zero PII, never sent to a server. */
@@ -27,11 +28,44 @@ export type Signal = {
   createdAt: string; // ISO timestamp
 };
 
+/** A persistent shopping request ("find this for me"). On-device only — zero PII, never sent to a server.
+ *  Explicit user intent (like orders) — never gated by the learning toggle. */
+export type RequestStatus = "active" | "paused";
+export type Request = {
+  id: string; // crypto.randomUUID()
+  title: string; // what they seek — required headline, trimmed, ≤ 80 chars
+  category: string; // category key from `categories` (i18n.ts); "" = any category (explicit choice)
+  brand: string; // brand preference; "" when none
+  budgetCap: number | null; // SAR; > 0, rounded to 2 decimals at intake; null = not set
+  size: string; // size / variant hint; "" when none
+  note: string; // free note; "" when absent; stays on device
+  status: RequestStatus; // active | paused — expiry is DERIVED from expiresAt, never a stored status
+  createdAt: string; // full ISO timestamp of intake (like orders/signals)
+  expiresAt: string; // ISO "YYYY-MM-DD" local-date semantics = local date of createdAt + 30 days (last valid day)
+};
+
+export const REQUEST_TTL_DAYS = 30;
+
+/** Local-date expiry: createdAt + 30 calendar days, as YYYY-MM-DD.
+ *  Never toISOString() — UTC is wrong after 21:00 Riyadh. setDate handles month/year rollover. */
+export function requestExpiryIso(createdAt: Date): string {
+  const d = new Date(createdAt); // copy
+  d.setDate(d.getDate() + REQUEST_TTL_DAYS);
+  return toLocalIsoDate(d);
+}
+
+/** Derived — never stored. True once today is past expiresAt (ISO lexicographic compare = chronological).
+ *  On expiresAt itself the request is still live ("expires on" = last valid day). */
+export function isRequestExpired(r: Request, today: string): boolean {
+  return today > r.expiresAt;
+}
+
 type NaraState = {
   lang: Lang;
   learning: boolean;
   saved: string[]; // product slugs
   orders: Order[]; // guest-confirmed purchases (records, not learning signals — never gated by the learning toggle)
+  requests: Request[]; // persistent shopping requests — explicit user intent, NEVER gated by the learning toggle (like orders)
   signals: Signal[]; // shopping-memory signals (like / dislike / correction — gated by the learning toggle)
   setLang: (l: Lang) => void;
   toggleLearning: () => void;
@@ -39,6 +73,9 @@ type NaraState = {
   isSaved: (slug: string) => boolean;
   addOrder: (o: Omit<Order, "id" | "createdAt">) => void;
   deleteOrder: (id: string) => void;
+  addRequest: (r: Omit<Request, "id" | "createdAt" | "expiresAt" | "status">) => void;
+  toggleRequestStatus: (id: string) => void; // active ⇄ paused; no-op on an expired request
+  deleteRequest: (id: string) => void;
   setPreference: (productId: string, kind: "like" | "dislike" | null) => void;
   preferenceFor: (productId: string) => "like" | "dislike" | null;
   addCorrection: (productId: string, note: string) => void;
@@ -52,6 +89,7 @@ export const useNara = create<NaraState>()(
       learning: true,
       saved: [],
       orders: [],
+      requests: [],
       signals: [],
       setLang: (lang) => set({ lang }),
       toggleLearning: () => set((s) => ({ learning: !s.learning })),
@@ -63,6 +101,35 @@ export const useNara = create<NaraState>()(
       addOrder: (o) =>
         set((s) => ({ orders: [{ ...o, id: crypto.randomUUID(), createdAt: new Date().toISOString() }, ...s.orders] })),
       deleteOrder: (id) => set((s) => ({ orders: s.orders.filter((o) => o.id !== id) })),
+      // --- Persistent shopping requests (explicit user intent, like orders —
+      //     NEVER gated by the learning toggle; no `learning` check in here, on purpose) ---
+      // The Omit<> signature makes the invariant structural: a request can only be created
+      // in `active` state, with id/timestamps/expiry computed by the store — activation is
+      // bound to the single call site behind the confirm button in request-form-dialog.
+      addRequest: (r) =>
+        set((s) => ({
+          requests: [
+            {
+              ...r,
+              id: crypto.randomUUID(),
+              createdAt: new Date().toISOString(),
+              expiresAt: requestExpiryIso(new Date()),
+              status: "active",
+            },
+            ...s.requests,
+          ],
+        })),
+      toggleRequestStatus: (id) =>
+        set((s) => ({
+          requests: s.requests.map((r) => {
+            if (r.id !== id) return r;
+            // Expired is terminal — resuming a lapsed request would silently extend
+            // past the visible expiry. Only delete applies.
+            if (isRequestExpired(r, todayIso())) return r;
+            return { ...r, status: r.status === "active" ? "paused" : "active" };
+          }),
+        })),
+      deleteRequest: (id) => set((s) => ({ requests: s.requests.filter((r) => r.id !== id) })),
       // --- Shopping Memory signals (all gated by the learning toggle — never recorded when off) ---
       setPreference: (productId, kind) => {
         if (!get().learning) return; // gate: learning off → nothing recorded
@@ -94,11 +161,18 @@ export const useNara = create<NaraState>()(
           ],
         }));
       },
-      clearAll: () => set({ saved: [], orders: [], signals: [], learning: true }),
+      clearAll: () => set({ saved: [], orders: [], requests: [], signals: [], learning: true }),
     }),
     {
       name: "nara-store",
-      partialize: (s) => ({ lang: s.lang, learning: s.learning, saved: s.saved, orders: s.orders, signals: s.signals }),
+      partialize: (s) => ({
+        lang: s.lang,
+        learning: s.learning,
+        saved: s.saved,
+        orders: s.orders,
+        requests: s.requests,
+        signals: s.signals,
+      }),
     }
   )
 );

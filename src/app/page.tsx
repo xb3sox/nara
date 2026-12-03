@@ -1,31 +1,40 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Compass, Heart, Package, UserRound, Languages } from "lucide-react";
+import { ClipboardList, Compass, Heart, Package, UserRound, Languages } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dict, type Lang } from "@/lib/i18n";
-import { useNara } from "@/lib/store";
+import { todayIso } from "@/lib/dates";
+import { isRequestExpired, useNara } from "@/lib/store";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { DiscoverTab } from "@/components/nara/discover-tab";
 import { ProductSheet } from "@/components/nara/product-sheet";
 import { SavedTab } from "@/components/nara/saved-tab";
+import { RequestsTab } from "@/components/nara/requests-tab";
 import { OrdersTab } from "@/components/nara/orders-tab";
 import { YouTab } from "@/components/nara/you-tab";
 
-type Tab = "discover" | "saved" | "orders" | "you";
+type Tab = "discover" | "saved" | "requests" | "orders" | "you";
 
 export default function NaraApp() {
   const lang = useNara((s) => s.lang);
   const setLang = useNara((s) => s.setLang);
   const savedCount = useNara((s) => s.saved.length);
   const ordersCount = useNara((s) => s.orders.length);
+  const requests = useNara((s) => s.requests);
   const t = dict[lang];
   const isMobile = useIsMobile();
+
+  // Badge counts only ACTIVE, non-expired requests — paused/expired need no attention (honest signal).
+  const today = todayIso();
+  const activeRequests = requests.filter(
+    (r) => r.status === "active" && !isRequestExpired(r, today)
+  ).length;
 
   const [tab, setTab] = useState<Tab>("discover");
   const [openSlug, setOpenSlug] = useState<string | null>(null);
 
-  // Persisted counts (saved/orders) rehydrate after mount — suppress badges until then
+  // Persisted counts (saved/orders/requests) rehydrate after mount — suppress badges until then
   // so SSR HTML and the first client render always agree (no hydration mismatch).
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -42,6 +51,7 @@ export default function NaraApp() {
   const tabs: { key: Tab; label: string; icon: typeof Compass; badge?: number }[] = [
     { key: "discover", label: t.discover, icon: Compass },
     { key: "saved", label: t.savedTab, icon: Heart, badge: mounted ? savedCount : 0 },
+    { key: "requests", label: t.requests, icon: ClipboardList, badge: mounted ? activeRequests : 0 },
     { key: "orders", label: t.orders, icon: Package, badge: mounted ? ordersCount : 0 },
     { key: "you", label: t.you, icon: UserRound },
   ];
@@ -111,6 +121,7 @@ export default function NaraApp() {
         {tab === "saved" && (
           <SavedTab lang={lang} t={t} onOpen={setOpenSlug} goDiscover={() => setTab("discover")} />
         )}
+        {tab === "requests" && <RequestsTab lang={lang} t={t} goDiscover={() => setTab("discover")} />}
         {tab === "orders" && <OrdersTab lang={lang} t={t} goDiscover={() => setTab("discover")} />}
         {tab === "you" && <YouTab t={t} />}
       </main>
@@ -134,7 +145,7 @@ export default function NaraApp() {
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-ivory/95 backdrop-blur md:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        <div className="grid grid-cols-4">
+        <div className="grid grid-cols-5">
           {tabs.map((tb) => (
             <button
               key={tb.key}

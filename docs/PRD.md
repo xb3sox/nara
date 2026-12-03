@@ -9,13 +9,14 @@ Shopping that comes to you. nara helps users discover products they love, find w
 
 ## Journey
 Discover → Find → Evaluate → Try on → Save or Buy → Track → Learn.
-Four destinations only: **Discover · Saved · Orders · You**. Guest browsing immediately; registration only when necessary. AI contextual, never forced.
+Five destinations only: **Discover · Saved · Requests · Orders · You**. Guest browsing immediately; registration only when necessary. AI contextual, never forced.
 
-## Shipped in this slice (Phase 00–03 partial)
+## Shipped in this slice (Phase 00–05 partial)
 - Discover: bilingual search (EN/AR names, brands, tags), category chips, price sorting, editorial feed.
 - Evaluate: product sheet with per-retailer offers — price, shipping, stock, verified badge, best-offer highlight, affiliate disclosure, demo-data label, size guidance from evidence text only.
 - Save: guest saves via persisted local store (heart + Saved tab + badge counts).
 - Orders: manual order confirmation — guest receipt intake (retailer, date, total, note), on-device records + honest empty state + how-it-works (Phase 06 preview).
+- Requests: persistent shopping requests («دوّر لي») — bilingual intake with requirements confirm step, pause/resume, 30-day on-device expiry (matching unlocks in a later phase).
 - You: language, Shopping Memory toggle, export/delete data, privacy note. All local-only.
 - Try-on: feature-flagged placeholder (disabled) until provider validated.
 
