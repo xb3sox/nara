@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Heart, Sparkles, ExternalLink, ShieldCheck, ThumbsUp, ThumbsDown, SquarePen } from "lucide-react";
+import { BookmarkPlus, Heart, Sparkles, ExternalLink, ShieldCheck, ThumbsUp, ThumbsDown, SquarePen, X } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -35,6 +35,7 @@ export function ProductSheet({
   lang,
   t,
   isMobile,
+  viaShare,
   onClose,
   onOpen,
 }: {
@@ -43,6 +44,7 @@ export function ProductSheet({
   lang: Lang;
   t: Dict;
   isMobile: boolean;
+  viaShare: boolean;
   onClose: () => void;
   onOpen: (slug: string) => void;
 }) {
@@ -62,8 +64,10 @@ export function ProductSheet({
           slug={slug}
           lang={lang}
           t={t}
+          viaShare={viaShare}
           saved={saved}
           onSave={() => slug && toggleSaved(slug)}
+          onClose={onClose}
           onOpen={onOpen}
         />
       </SheetContent>
@@ -75,26 +79,46 @@ function SheetBody({
   slug,
   lang,
   t,
+  viaShare,
   saved,
   onSave,
+  onClose,
   onOpen,
 }: {
   slug: string | null;
   lang: Lang;
   t: Dict;
+  viaShare: boolean;
   saved: boolean;
   onSave: () => void;
+  onClose: () => void;
   onOpen: (slug: string) => void;
 }) {
-  const { data, loading, error, retry } = useProduct(slug);
+  const { data, loading, notFound, error, retry } = useProduct(slug);
   const learning = useNara((s) => s.learning);
   const preference = useNara((s) => (slug ? s.preferenceFor(slug) : null));
   const setPreference = useNara((s) => s.setPreference);
   const addCorrection = useNara((s) => s.addCorrection);
   const [correctionOpen, setCorrectionOpen] = useState(false);
   const [correctionNote, setCorrectionNote] = useState("");
+  const [hintDismissed, setHintDismissed] = useState(false);
   const { toast } = useToast();
 
+  // Honest not-found: the sheet's own fetch IS the validation, so an unknown
+  // slug gets a real "not found" state — never a fabricated product. Checked
+  // before the skeleton (data is null on 404) and before the generic error
+  // branch: a broken link is not a retryable catalogue failure.
+  if (notFound) {
+    return (
+      <div className="flex flex-col items-center gap-3 p-10 text-center">
+        <p className="text-sm font-semibold">{t.productNotFound}</p>
+        <p className="text-sm leading-relaxed text-muted-foreground">{t.productNotFoundHint}</p>
+        <Button variant="outline" size="sm" onClick={onClose}>
+          {t.close}
+        </Button>
+      </div>
+    );
+  }
   if (loading || !data) {
     return (
       <div className="space-y-3 p-5" aria-busy="true">
@@ -155,6 +179,24 @@ function SheetBody({
             {p.bestPrice != null ? formatPrice(p.bestPrice, lang) : t.outOfStock}
           </span>
         </div>
+        {/* shared-link save prompt — only for deep-linked opens, and only
+            until the user saves or dismisses it. Local state (hintDismissed)
+            resets per open because Radix unmounts sheet content on close. */}
+        {viaShare && !!data && !saved && !hintDismissed && (
+          <div className="flex items-start gap-2 rounded-xl bg-sand p-3">
+            <BookmarkPlus className="mt-0.5 size-4 shrink-0 text-forest" aria-hidden />
+            <p className="min-w-0 flex-1 self-center text-xs leading-relaxed">{t.sharedProductHint}</p>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setHintDismissed(true)}
+              aria-label={t.dismiss}
+              className="h-7 w-7 shrink-0 p-0"
+            >
+              <X className="size-3.5" aria-hidden />
+            </Button>
+          </div>
+        )}
       </SheetHeader>
 
       <div className="space-y-4 px-5 pb-6">
@@ -366,15 +408,28 @@ function SimilarChip({
 // tiny fetch hook for the sheet (TanStack Query)
 import { useQuery } from "@tanstack/react-query";
 type DetailResponse = { product: ProductDetail; similar: Card[] };
+
+// Sentinel returned (not thrown) on 404 — a stable identity, so `notFound`
+// is a plain boolean cached per slug, and unlike a thrown error it never
+// triggers query retries: a broken link is the honest answer, not a failure.
+const NOT_FOUND = Symbol("product_not_found");
+
 function useProduct(slug: string | null) {
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["product", slug],
     enabled: !!slug,
-    queryFn: async () => {
+    queryFn: async (): Promise<DetailResponse | typeof NOT_FOUND> => {
       const r = await fetch(`/api/products/${slug}`);
-      if (!r.ok) throw new Error("not_found");
+      if (r.status === 404) return NOT_FOUND; // the API is the only validator
+      if (!r.ok) throw new Error("product_fetch_failed"); // network/5xx — retryable
       return (await r.json()) as DetailResponse;
     },
   });
-  return { data: data ?? null, loading: isPending && !!slug, error: isError, retry: refetch };
+  return {
+    data: data && data !== NOT_FOUND ? data : null,
+    loading: isPending && !!slug,
+    notFound: data === NOT_FOUND,
+    error: isError,
+    retry: refetch,
+  };
 }
