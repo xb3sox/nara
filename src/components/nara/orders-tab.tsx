@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PackageSearch, Plus, ReceiptText, Trash2, Truck } from "lucide-react";
+import { ChevronRight, PackageSearch, Plus, ReceiptText, Trash2, Truck } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,7 +20,17 @@ import { formatDate } from "@/lib/dates";
 import { formatPriceExact, useNara, type Order } from "@/lib/store";
 import { OrderFormDialog } from "./order-form-dialog";
 
-export function OrdersTab({ lang, t, goDiscover }: { lang: Lang; t: Dict; goDiscover: () => void }) {
+export function OrdersTab({
+  lang,
+  t,
+  goDiscover,
+  onOpen,
+}: {
+  lang: Lang;
+  t: Dict;
+  goDiscover: () => void;
+  onOpen: (slug: string) => void;
+}) {
   const [formOpen, setFormOpen] = useState(false);
   const orders = useNara((s) => s.orders);
 
@@ -68,7 +78,7 @@ export function OrdersTab({ lang, t, goDiscover }: { lang: Lang; t: Dict; goDisc
           </div>
           <ul className="space-y-3">
             {sorted.map((o) => (
-              <OrderCard key={o.id} order={o} lang={lang} t={t} />
+              <OrderCard key={o.id} order={o} lang={lang} t={t} onOpen={onOpen} />
             ))}
           </ul>
           <p className="text-xs text-muted-foreground">{t.ordersSoon}</p>
@@ -94,16 +104,51 @@ export function OrdersTab({ lang, t, goDiscover }: { lang: Lang; t: Dict; goDisc
   );
 }
 
-function OrderCard({ order, lang, t }: { order: Order; lang: Lang; t: Dict }) {
+function OrderCard({
+  order,
+  lang,
+  t,
+  onOpen,
+}: {
+  order: Order;
+  lang: Lang;
+  t: Dict;
+  onOpen: (slug: string) => void;
+}) {
   const deleteOrder = useNara((s) => s.deleteOrder);
   const { toast } = useToast();
   const retailerName = lang === "ar" ? order.retailerNameAr : order.retailerNameEn;
+  const productName = lang === "ar" ? order.productNameAr : order.productNameEn;
 
   return (
     <li className="rounded-2xl border bg-card p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-start text-sm font-medium">{retailerName}</p>
+          <div className="flex items-center gap-1.5">
+            <p className="truncate text-start text-sm font-medium">{retailerName}</p>
+            {order.source === "handoff" && (
+              <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                {t.viaNara}
+              </span>
+            )}
+          </div>
+          {/* Linked item — name snapshot at intake, opens the product sheet.
+              A dead slug shows the sheet's honest not-found state (already
+              shipped) — nothing fabricated here. */}
+          {order.productSlug !== "" && (
+            <button
+              type="button"
+              onClick={() => onOpen(order.productSlug)}
+              className="mt-0.5 flex w-full items-center gap-1 rounded-sm text-start text-sm text-ink/80 underline-offset-4 transition-colors hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className="sr-only">{t.itemLabel}: </span>
+              <span className="truncate">{productName}</span>
+              <ChevronRight
+                className="size-3.5 shrink-0 text-muted-foreground rtl:-scale-x-100"
+                aria-hidden
+              />
+            </button>
+          )}
           <p className="mt-0.5 text-xs text-muted-foreground">
             {formatDate(order.date, lang)}
             {order.orderNumber ? ` · #${order.orderNumber}` : ""}

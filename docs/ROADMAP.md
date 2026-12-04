@@ -29,7 +29,8 @@ Guest discovery feed, bilingual search, category chips, sorting, product evaluat
 - [x] M2: Qualified matching vs shared catalogue — client-side constraint engine (category/brand/budget/stock, never relaxed), why-row evidence EN/AR, offer freshness (live/stale) — #25, PR #30
 - [x] M3: Qualified match notifications — identity-based seen-state (`Request.seenSlugs`), tab badge = Σ unseen matches, per-request "N new" chips, mark-seen on expand, v0→v1 persist migration — #26
 
-## Phase 06 — Purchase lifecycle ⏳
+## Phase 06 — Purchase lifecycle 🚧
+- [ ] M1: Handoff attribution & product-linked order records — on-device "Go to store" click log (7-day TTL, capped), order-form prefill chips, linked item line + "Found via nara" on order cards, v1→v2 persist migration — #35
 Purchase records, attribution, tracking links, return deadlines, feedback (Orders tab empty-state live).
 
 ## Phase 07 — Virtual try-on 🏳

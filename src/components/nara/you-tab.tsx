@@ -20,12 +20,22 @@ import type { Dict } from "@/lib/i18n";
 import { useNara } from "@/lib/store";
 
 export function YouTab({ t }: { t: Dict }) {
-  const { lang, setLang, learning, toggleLearning, saved, orders, requests, signals, clearAll } = useNara();
+  const { lang, setLang, learning, toggleLearning, saved, orders, handoffs, requests, signals, clearAll } =
+    useNara();
   const { toast } = useToast();
 
   const exportData = () => {
     const payload = JSON.stringify(
-      { exportedAt: new Date().toISOString(), lang, learning, saved, orders, requests, signals },
+      {
+        exportedAt: new Date().toISOString(),
+        lang,
+        learning,
+        saved,
+        orders,
+        handoffs, // "Go to store" click facts — part of the guest's on-device data
+        requests,
+        signals,
+      },
       null,
       2
     );

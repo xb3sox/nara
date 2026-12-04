@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,10 +23,11 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 import type { Dict, Lang } from "@/lib/i18n";
 import type { RetailerView } from "@/lib/catalogue";
 import { todayIso } from "@/lib/dates";
-import { useNara } from "@/lib/store";
+import { useNara, type Handoff } from "@/lib/store";
 
 type FieldErrors = Partial<Record<"retailer" | "date" | "total", string>>;
 
@@ -41,6 +43,7 @@ export function OrderFormDialog({
   t: Dict;
 }) {
   const addOrder = useNara((s) => s.addOrder);
+  const handoffs = useNara((s) => s.handoffs); // newest first (store invariant)
   const { toast } = useToast();
 
   const [retailerSlug, setRetailerSlug] = useState("");
@@ -49,6 +52,9 @@ export function OrderFormDialog({
   const [total, setTotal] = useState("");
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
+  // Prefill from a "Go to store" handoff (on-device click log). Null = plain
+  // manual order — the untouched default, an equal first-class path.
+  const [prefill, setPrefill] = useState<Handoff | null>(null);
 
   const retailerRef = useRef<HTMLButtonElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
@@ -64,6 +70,24 @@ export function OrderFormDialog({
     },
   });
   const retailers = data ?? [];
+  // The ≤5 newest handoff facts — the prefill surface (log itself is capped at 10).
+  const recentHandoffs = handoffs.slice(0, 5);
+
+  const applyPrefill = (h: Handoff) => {
+    setPrefill(h);
+    setErrors((er) => ({ ...er, retailer: undefined }));
+    // Retailer prefill is best-effort against the fetched retailer list: if the
+    // handoff's retailer has drifted out of the catalogue (or the list hasn't
+    // loaded yet), the select stays with the user — never a fabricated choice.
+    setRetailerSlug(retailers.some((r) => r.slug === h.retailerSlug) ? h.retailerSlug : "");
+  };
+
+  const clearPrefill = () => {
+    // Undo exactly what the prefill applied: the retailer it set (unless the
+    // user has since chosen their own) and the product link — back to manual.
+    if (prefill && retailerSlug === prefill.retailerSlug) setRetailerSlug("");
+    setPrefill(null);
+  };
 
   const resetForm = () => {
     setRetailerSlug("");
@@ -72,6 +96,7 @@ export function OrderFormDialog({
     setTotal("");
     setNote("");
     setErrors({});
+    setPrefill(null);
   };
 
   const handleOpenChange = (v: boolean) => {
@@ -110,6 +135,12 @@ export function OrderFormDialog({
       retailerSlug: retailer.slug,
       retailerNameEn: retailer.nameEn,
       retailerNameAr: retailer.nameAr,
+      // Product linkage — only when the guest linked a handoff; an untouched
+      // form submits an honest, unlinked, manual record (equal first-class path).
+      productSlug: prefill?.productSlug ?? "",
+      productNameEn: prefill?.productNameEn ?? "",
+      productNameAr: prefill?.productNameAr ?? "",
+      source: prefill ? "handoff" : "manual",
       orderNumber: orderNumber.trim(),
       date,
       total: rounded,
@@ -128,6 +159,55 @@ export function OrderFormDialog({
           <DialogDescription>{t.confirmOrderDesc}</DialogDescription>
         </DialogHeader>
         <form noValidate onSubmit={onSubmit} className="space-y-4">
+          {/* handoff prefill — "Go to store" clicks recorded on this device
+              (7-day TTL). Optional by design: submitting without touching a
+              chip is the plain manual path, equal in every way. */}
+          {handoffs.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-muted-foreground">{t.recentVisits}</p>
+                {prefill && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={clearPrefill}
+                    className="h-7 gap-1 px-2 text-xs"
+                  >
+                    <X className="size-3.5" aria-hidden />
+                    {t.clearPrefill}
+                  </Button>
+                )}
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">{t.recentVisitsHint}</p>
+              <div className="flex flex-wrap gap-2">
+                {recentHandoffs.map((h) => {
+                  const selected = prefill?.id === h.id;
+                  return (
+                    <button
+                      key={h.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => applyPrefill(h)}
+                      className={cn(
+                        "rounded-full border px-3 py-1.5 text-start text-xs font-medium transition-colors",
+                        selected
+                          ? "border-ink bg-ink text-ivory"
+                          : "border-border bg-card text-ink/70 hover:border-ink/30"
+                      )}
+                    >
+                      {lang === "ar" ? h.productNameAr : h.productNameEn}
+                      <span className={selected ? "text-ivory/70" : "text-muted-foreground"}>
+                        {" · "}
+                        {lang === "ar" ? h.retailerNameAr : h.retailerNameEn}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* retailer */}
           <div className="space-y-2">
             <Label htmlFor="order-retailer">{t.retailer}</Label>

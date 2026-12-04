@@ -99,6 +99,7 @@ function SheetBody({
   const preference = useNara((s) => (slug ? s.preferenceFor(slug) : null));
   const setPreference = useNara((s) => s.setPreference);
   const addCorrection = useNara((s) => s.addCorrection);
+  const logHandoff = useNara((s) => s.logHandoff);
   const [correctionOpen, setCorrectionOpen] = useState(false);
   const [correctionNote, setCorrectionNote] = useState("");
   const [hintDismissed, setHintDismissed] = useState(false);
@@ -243,7 +244,30 @@ function SheetBody({
                       {formatPrice(o.price, lang)}
                     </span>
                     <Button asChild size="sm" variant={o.inStock ? "default" : "outline"} disabled={!o.inStock}>
-                      <a href={o.url} target="_blank" rel="noopener noreferrer nofollow">
+                      <a
+                        href={o.url}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        onClick={(e) => {
+                          // Best-effort handoff capture — never preventDefault, so
+                          // the anchor keeps working for middle-click / keyboard.
+                          // Modified clicks (new tab / window) aren't the primary
+                          // handoff intent: only the plain left-click is logged.
+                          // OOS offers are never handoffs (the rendered anchor is
+                          // styled-disabled but <a disabled> doesn't block clicks).
+                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                          if (!o.inStock) return;
+                          logHandoff({
+                            productSlug: p.slug,
+                            productNameEn: p.nameEn,
+                            productNameAr: p.nameAr,
+                            retailerSlug: o.retailer.slug,
+                            retailerNameEn: o.retailer.nameEn,
+                            retailerNameAr: o.retailer.nameAr,
+                            url: o.url,
+                          });
+                        }}
+                      >
                         <ExternalLink className="size-3.5" aria-hidden />
                         {t.goToStore}
                       </a>

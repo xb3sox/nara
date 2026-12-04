@@ -92,6 +92,12 @@ const raw = {
     deleteOrder: "Delete order",
     deleteOrderConfirm: "This order will be permanently removed from this device.",
     orderDeleted: "Order deleted",
+    // handoff attribution ("Go to store" click log → order prefill + card display)
+    recentVisits: "Recently visited via nara",
+    recentVisitsHint: "Optional — link this order to a product you viewed on nara.",
+    clearPrefill: "Clear",
+    viaNara: "Found via nara",
+    itemLabel: "Item",
     // requests (persistent shopping requests — explicit user intent, on-device only)
     requests: "Requests",
     requestsEmpty: "No requests yet",
@@ -266,6 +272,12 @@ const raw = {
     deleteOrder: "حذف الطلب",
     deleteOrderConfirm: "سيُحذف هذا الطلب نهائيًا من هذا الجهاز.",
     orderDeleted: "تم حذف الطلب",
+    // handoff attribution ("Go to store" click log → order prefill + card display)
+    recentVisits: "زُرت مؤخرًا عبر نارة",
+    recentVisitsHint: "اختياري — اربط هذا الطلب بمنتج تصفحته عبر نارة.",
+    clearPrefill: "مسح",
+    viaNara: "تم إيجاده عبر نارة",
+    itemLabel: "المنتج",
     // requests (persistent shopping requests — explicit user intent, on-device only)
     requests: "دوّر لي",
     requestsEmpty: "لا طلبات بعد",
