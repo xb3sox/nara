@@ -119,6 +119,20 @@ function SheetBody({
       </div>
     );
   }
+  // Generic failure (network/5xx) with no data: retryable. Checked before
+  // the skeleton — on a failed fetch data stays undefined, so the skeleton
+  // branch would otherwise swallow the error forever. A refetch failure
+  // after success (stale data present) keeps rendering the data.
+  if (error && !data) {
+    return (
+      <div className="flex flex-col items-center gap-3 p-10 text-center">
+        <p className="text-sm text-muted-foreground">{t.error}</p>
+        <Button variant="outline" size="sm" onClick={() => retry()}>
+          {t.retry}
+        </Button>
+      </div>
+    );
+  }
   if (loading || !data) {
     return (
       <div className="space-y-3 p-5" aria-busy="true">
@@ -126,16 +140,6 @@ function SheetBody({
         <Skeleton className="h-4 w-1/3" />
         <Skeleton className="h-6 w-2/3" />
         <Skeleton className="h-20 w-full" />
-      </div>
-    );
-  }
-  if (error) {
-    return (
-      <div className="flex flex-col items-center gap-3 p-10 text-center">
-        <p className="text-sm text-muted-foreground">{t.error}</p>
-        <Button variant="outline" size="sm" onClick={() => retry()}>
-          {t.retry}
-        </Button>
       </div>
     );
   }
@@ -419,7 +423,13 @@ function useProduct(slug: string | null) {
     queryKey: ["product", slug],
     enabled: !!slug,
     queryFn: async (): Promise<DetailResponse | typeof NOT_FOUND> => {
-      const r = await fetch(`/api/products/${slug}`);
+      // Unreachable while `enabled: !!slug` holds, but keeps the closure
+      // type-safe: no slug means not-found, never a fabricated fetch.
+      if (!slug) return NOT_FOUND;
+      // encodeURIComponent keeps the sharer-controlled slug a single path
+      // segment — `..%2F` stays encoded, so traversal like "../retailers"
+      // can never escape the [slug] route (it just 404s honestly).
+      const r = await fetch(`/api/products/${encodeURIComponent(slug)}`);
       if (r.status === 404) return NOT_FOUND; // the API is the only validator
       if (!r.ok) throw new Error("product_fetch_failed"); // network/5xx — retryable
       return (await r.json()) as DetailResponse;
