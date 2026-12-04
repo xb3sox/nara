@@ -171,7 +171,9 @@ export default function NaraApp() {
         {tab === "requests" && (
           <RequestsTab lang={lang} t={t} goDiscover={() => setTab("discover")} onOpen={openProduct} />
         )}
-        {tab === "orders" && <OrdersTab lang={lang} t={t} goDiscover={() => setTab("discover")} />}
+        {tab === "orders" && (
+          <OrdersTab lang={lang} t={t} goDiscover={() => setTab("discover")} onOpen={openProduct} />
+        )}
         {tab === "you" && <YouTab t={t} />}
       </main>
 

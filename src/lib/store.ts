@@ -5,18 +5,66 @@ import { persist } from "zustand/middleware";
 import { todayIso, toLocalIsoDate } from "@/lib/dates";
 import type { Lang } from "@/lib/i18n";
 
+/** How an order record reached intake: typed in directly, or prefilled from a
+ *  "Go to store" handoff tapped in nara first. Equal first-class paths —
+ *  `manual` is never a lesser record. */
+export type OrderSource = "manual" | "handoff";
+
 /** A guest-confirmed purchase. On-device only — zero PII, never sent to a server. */
 export type Order = {
   id: string; // crypto.randomUUID()
   retailerSlug: string;
   retailerNameEn: string; // snapshot at intake
   retailerNameAr: string;
+  productSlug: string; // linked catalogue product; "" = unlinked (plain manual order)
+  productNameEn: string; // snapshot at intake; "" when unlinked
+  productNameAr: string; // snapshot at intake; "" when unlinked
+  source: OrderSource; // manual | handoff — never retro-attributed
   orderNumber: string; // "" when not provided
   date: string; // ISO "YYYY-MM-DD" local-date semantics
   total: number; // SAR, > 0, rounded to 2 decimals at intake
   note: string; // "" when absent; stays on device
   createdAt: string; // ISO timestamp of intake
 };
+
+/** A "Go to store" click fact — captured at handoff, never a purchase claim.
+ *  On-device only; TTL-bounded; never gated by the learning toggle (serves order intake). */
+export type Handoff = {
+  id: string; // crypto.randomUUID()
+  productSlug: string;
+  productNameEn: string; // snapshot at click
+  productNameAr: string;
+  retailerSlug: string;
+  retailerNameEn: string; // snapshot at click
+  retailerNameAr: string;
+  url: string; // the offer URL clicked
+  at: string; // ISO timestamp
+};
+
+/** Handoff-log bounds: facts older than this are pruned on write; the log never
+ *  grows past this many entries (newest first, oldest evicted). */
+export const HANDOFF_TTL_DAYS = 7;
+export const HANDOFF_CAP = 10;
+
+/** Pure handoff-list transition (exported for tests — the store action is a thin
+ *  wrapper): prune past-TTL facts, drop a prior fact with the same product+
+ *  retailer identity (a repeat click refreshes it rather than duplicating),
+ *  prepend the new fact, cap at HANDOFF_CAP (evicting the tail = oldest under
+ *  the newest-first invariant the store maintains). `now` is passed in so one
+ *  clock read feeds both the entry's `at` and the TTL comparison. */
+export function recordHandoff(
+  handoffs: Handoff[],
+  h: Omit<Handoff, "id" | "at">,
+  now: Date
+): Handoff[] {
+  const cutoff = now.getTime() - HANDOFF_TTL_DAYS * 86_400_000;
+  // NaN `at` compares false → an unreadable timestamp can't be vouched for → pruned.
+  const live = handoffs.filter((x) => new Date(x.at).getTime() >= cutoff);
+  const rest = live.filter(
+    (x) => !(x.productSlug === h.productSlug && x.retailerSlug === h.retailerSlug)
+  );
+  return [{ ...h, id: crypto.randomUUID(), at: now.toISOString() }, ...rest].slice(0, HANDOFF_CAP);
+}
 
 /** A shopping-memory learning signal. On-device only — zero PII, never sent to a server. */
 export type SignalKind = "like" | "dislike" | "correction";
@@ -70,6 +118,7 @@ type NaraState = {
   learning: boolean;
   saved: string[]; // product slugs
   orders: Order[]; // guest-confirmed purchases (records, not learning signals — never gated by the learning toggle)
+  handoffs: Handoff[]; // "Go to store" click facts — 7-day TTL, capped, on-device only (order-intake memory, never gated by the learning toggle)
   requests: Request[]; // persistent shopping requests — explicit user intent, NEVER gated by the learning toggle (like orders)
   signals: Signal[]; // shopping-memory signals (like / dislike / correction — gated by the learning toggle)
   setLang: (l: Lang) => void;
@@ -78,6 +127,7 @@ type NaraState = {
   isSaved: (slug: string) => boolean;
   addOrder: (o: Omit<Order, "id" | "createdAt">) => void;
   deleteOrder: (id: string) => void;
+  logHandoff: (h: Omit<Handoff, "id" | "at">) => void;
   addRequest: (r: Omit<Request, "id" | "createdAt" | "expiresAt" | "status" | "seenSlugs">) => void;
   toggleRequestStatus: (id: string) => void; // active ⇄ paused; no-op on an expired request
   deleteRequest: (id: string) => void;
@@ -95,6 +145,7 @@ export const useNara = create<NaraState>()(
       learning: true,
       saved: [],
       orders: [],
+      handoffs: [],
       requests: [],
       signals: [],
       setLang: (lang) => set({ lang }),
@@ -107,6 +158,14 @@ export const useNara = create<NaraState>()(
       addOrder: (o) =>
         set((s) => ({ orders: [{ ...o, id: crypto.randomUUID(), createdAt: new Date().toISOString() }, ...s.orders] })),
       deleteOrder: (id) => set((s) => ({ orders: s.orders.filter((o) => o.id !== id) })),
+      // --- Handoff log ("Go to store" click facts — serves order intake, so it is
+      //     NEVER gated by the learning toggle; a click is not a purchase claim) ---
+      logHandoff: (h) =>
+        set((s) => {
+          // Single clock read — the new fact's `at` and the TTL prune share one instant.
+          const now = new Date();
+          return { handoffs: recordHandoff(s.handoffs, h, now) };
+        }),
       // --- Persistent shopping requests (explicit user intent, like orders —
       //     NEVER gated by the learning toggle; no `learning` check in here, on purpose) ---
       // The Omit<> signature makes the invariant structural: a request can only be created
@@ -189,11 +248,11 @@ export const useNara = create<NaraState>()(
           ],
         }));
       },
-      clearAll: () => set({ saved: [], orders: [], requests: [], signals: [], learning: true }),
+      clearAll: () => set({ saved: [], orders: [], handoffs: [], requests: [], signals: [], learning: true }),
     }),
     {
       name: "nara-store",
-      version: 1,
+      version: 2,
       // v0 (M1/M2) requests lack `seenSlugs`. The migration is additive-only:
       // seenSlugs: [] is the honest default — it never claims a match was seen
       // (M2 didn't track it), so pre-M3 matches re-surface as "new" exactly
@@ -206,6 +265,21 @@ export const useNara = create<NaraState>()(
             seenSlugs: Array.isArray(r.seenSlugs) ? r.seenSlugs : [],
           }));
         }
+        // v1 orders lack product linkage (`productSlug` / `productNameEn` /
+        // `productNameAr`) and `source`; the handoff log didn't exist. Additive
+        // with honest defaults: a v1 order becomes an unlinked `manual` record —
+        // never retro-attributed to a handoff that was never recorded. A missing
+        // `handoffs` array starts empty (nothing was logged pre-v2).
+        if (version < 2) {
+          s.orders = (Array.isArray(s.orders) ? s.orders : []).map((o) => ({
+            ...o,
+            productSlug: o.productSlug ?? "",
+            productNameEn: o.productNameEn ?? "",
+            productNameAr: o.productNameAr ?? "",
+            source: o.source ?? "manual",
+          }));
+          s.handoffs = Array.isArray(s.handoffs) ? s.handoffs : [];
+        }
         return s as NaraState;
       },
       partialize: (s) => ({
@@ -213,6 +287,7 @@ export const useNara = create<NaraState>()(
         learning: s.learning,
         saved: s.saved,
         orders: s.orders,
+        handoffs: s.handoffs,
         requests: s.requests,
         signals: s.signals,
       }),

@@ -175,6 +175,7 @@ function MatchRow({
   onOpen: (slug: string) => void;
 }) {
   const { product, bestOffer, why } = match;
+  const logHandoff = useNara((s) => s.logHandoff);
   const name = lang === "ar" ? product.nameAr : product.nameEn;
   const brand = lang === "ar" ? product.brand.nameAr : product.brand.nameEn;
   const retailer = lang === "ar" ? bestOffer.retailer.nameAr : bestOffer.retailer.nameEn;
@@ -220,7 +221,26 @@ function MatchRow({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-semibold">{formatPriceExact(bestOffer.price, lang)}</span>
           <Button asChild size="sm" className="gap-1.5">
-            <a href={bestOffer.url} target="_blank" rel="noopener noreferrer nofollow">
+            <a
+              href={bestOffer.url}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              onClick={(e) => {
+                // Best-effort handoff capture — same contract as the product
+                // sheet: never preventDefault, and only the plain left-click
+                // (modified clicks aren't the primary handoff intent).
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                logHandoff({
+                  productSlug: product.slug,
+                  productNameEn: product.nameEn,
+                  productNameAr: product.nameAr,
+                  retailerSlug: bestOffer.retailer.slug,
+                  retailerNameEn: bestOffer.retailer.nameEn,
+                  retailerNameAr: bestOffer.retailer.nameAr,
+                  url: bestOffer.url,
+                });
+              }}
+            >
               <ExternalLink className="size-3.5 rtl:-scale-x-100" aria-hidden />
               {t.goToStore}
             </a>
