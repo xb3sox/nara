@@ -39,6 +39,12 @@ const raw = {
     affiliate: "nara may earn a commission from eligible purchases. Ranking is never affected.",
     demoNote: "Demo data — not live retailer inventory.",
     verified: "Verified",
+    // shared-product deep link (issue #27)
+    productNotFound: "Product not found",
+    productNotFoundHint: "This link may be broken, or the product is no longer available.",
+    sharedProductHint: "Save this product to your list to compare offers later.",
+    dismiss: "Dismiss",
+    close: "Close",
     // shopping memory signals
     feedbackTitle: "Help nara learn",
     feedbackDesc: "Your feedback shapes future recommendations. It stays on this device.",
@@ -208,6 +214,12 @@ const raw = {
     affiliate: "قد تحصل نارة على عمولة من المشتريات المؤهلة. الترتيب لا يتأثر بذلك أبدًا.",
     demoNote: "بيانات تجريبية — ليست مخزونًا حقيقيًا للمتاجر.",
     verified: "موثّق",
+    // shared-product deep link (issue #27)
+    productNotFound: "المنتج غير موجود",
+    productNotFoundHint: "قد يكون الرابط غير صحيح أو أن المنتج لم يعد متاحًا.",
+    sharedProductHint: "احفظ هذا المنتج في قائمتك لمقارنة العروض لاحقًا.",
+    dismiss: "تجاهل",
+    close: "إغلاق",
     // shopping memory signals
     feedbackTitle: "ساعد نارة تتعلّم",
     feedbackDesc: "تقييمك يشكّل التوصيات القادمة. يبقى على هذا الجهاز.",

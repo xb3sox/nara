@@ -9,6 +9,7 @@ import { isRequestExpired, useNara } from "@/lib/store";
 import { unseenMatchSlugs } from "@/lib/matching";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useRequestMatches } from "@/hooks/use-request-matches";
+import { parseSharedProductParam, withoutProductParam } from "@/lib/deeplink";
 import { DiscoverTab } from "@/components/nara/discover-tab";
 import { ProductSheet } from "@/components/nara/product-sheet";
 import { SavedTab } from "@/components/nara/saved-tab";
@@ -44,6 +45,9 @@ export default function NaraApp() {
 
   const [tab, setTab] = useState<Tab>("discover");
   const [openSlug, setOpenSlug] = useState<string | null>(null);
+  // True only when the sheet was opened by a shared link — the one flag the
+  // save prompt inside the sheet keys off. Manual opens always leave it false.
+  const [viaShare, setViaShare] = useState(false);
 
   // Persisted counts (saved/orders/requests) rehydrate after mount — suppress badges until then
   // so SSR HTML and the first client render always agree (no hydration mismatch).
@@ -52,6 +56,27 @@ export default function NaraApp() {
     () => true,
     () => false
   );
+
+  // Shared-product deep link (issue #27): `/?product=<slug>` opens that
+  // product's sheet once on mount. The param is stripped via replaceState so
+  // a reload never re-opens the sheet (one-shot). Runs client-side only, so
+  // SSR renders nothing extra (no hydration risk). No useSearchParams on
+  // purpose — it would force the page out of static rendering.
+  useEffect(() => {
+    const slug = parseSharedProductParam(window.location.search);
+    if (slug) {
+      setOpenSlug(slug);
+      setViaShare(true);
+      window.history.replaceState(null, "", withoutProductParam(new URL(window.location.href)));
+    }
+  }, []);
+
+  // Manual opens (tabs, similar items) never show the share hint — only the
+  // deep-link effect above sets viaShare true.
+  const openProduct = (slug: string) => {
+    setOpenSlug(slug);
+    setViaShare(false);
+  };
 
   // RTL / lang on <html>
   useEffect(() => {
@@ -137,14 +162,14 @@ export default function NaraApp() {
             <p className="mb-4 text-balance text-2xl font-semibold leading-tight tracking-tight md:text-3xl">
               {t.tagline}
             </p>
-            <DiscoverTab lang={lang} t={t} onOpen={setOpenSlug} />
+            <DiscoverTab lang={lang} t={t} onOpen={openProduct} />
           </>
         )}
         {tab === "saved" && (
-          <SavedTab lang={lang} t={t} onOpen={setOpenSlug} goDiscover={() => setTab("discover")} />
+          <SavedTab lang={lang} t={t} onOpen={openProduct} goDiscover={() => setTab("discover")} />
         )}
         {tab === "requests" && (
-          <RequestsTab lang={lang} t={t} goDiscover={() => setTab("discover")} onOpen={setOpenSlug} />
+          <RequestsTab lang={lang} t={t} goDiscover={() => setTab("discover")} onOpen={openProduct} />
         )}
         {tab === "orders" && <OrdersTab lang={lang} t={t} goDiscover={() => setTab("discover")} />}
         {tab === "you" && <YouTab t={t} />}
@@ -201,8 +226,12 @@ export default function NaraApp() {
         lang={lang}
         t={t}
         isMobile={isMobile}
-        onClose={() => setOpenSlug(null)}
-        onOpen={setOpenSlug}
+        viaShare={viaShare}
+        onClose={() => {
+          setOpenSlug(null);
+          setViaShare(false);
+        }}
+        onOpen={openProduct}
       />
     </div>
   );
