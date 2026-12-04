@@ -253,7 +253,10 @@ function SheetBody({
                           // the anchor keeps working for middle-click / keyboard.
                           // Modified clicks (new tab / window) aren't the primary
                           // handoff intent: only the plain left-click is logged.
+                          // OOS offers are never handoffs (the rendered anchor is
+                          // styled-disabled but <a disabled> doesn't block clicks).
                           if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                          if (!o.inStock) return;
                           logHandoff({
                             productSlug: p.slug,
                             productNameEn: p.nameEn,
