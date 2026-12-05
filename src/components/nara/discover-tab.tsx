@@ -36,6 +36,7 @@ export function DiscoverTab({
 
   const saved = useNara((s) => s.saved);
   const signals = useNara((s) => s.signals);
+  const orders = useNara((s) => s.orders);
   const learning = useNara((s) => s.learning);
 
   useEffect(() => {
@@ -56,11 +57,12 @@ export function DiscoverTab({
     },
   });
 
-  // On-device affinity ranking (#13): reorders only the featured order, only
-  // while learning is on. Explicit price sorts and learning-off pass through.
+  // On-device affinity ranking (#13, #37): reorders only the featured order,
+  // only while learning is on. Explicit price sorts and learning-off pass
+  // through. Orders join purchase signals to name the purchased product.
   const products = useMemo(
-    () => rankByAffinity({ products: data?.products ?? [], saved, signals, learning, sort }),
-    [data, saved, signals, learning, sort]
+    () => rankByAffinity({ products: data?.products ?? [], saved, signals, orders, learning, sort }),
+    [data, saved, signals, orders, learning, sort]
   );
   const loading = isPending;
   const error = isError;
