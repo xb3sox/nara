@@ -41,10 +41,13 @@ Feature-flagged placeholder live. Needs: commercial provider benchmark, privacy 
 ## Phase 08 — Commercial expansion ⏳
 Merchant offers, reverse shopping pilot, merchant tools.
 
-## Phase 09 — Hardening & launch ⏳
+## Phase 09 — Hardening & launch 🚧
 
 Repo hardening started: branch protection (required CI check, linear history, no force pushes), Dependabot, issue/PR templates — PR #19 (#18).
-Security, WCAG 2.2 AA audit, performance budgets, AI evaluation, PDPL review, backup/rollback.
+- [x] M1: WCAG 2.2 AA audit + fixes — 26 findings all dispositioned, axe clean on 15 surfaces × EN/AR, `docs/AUDIT-A11Y.md` with honest scope limits; follow-ups #49–#53 — #45, PR #48
+- [ ] M2: Security, privacy & PDPL review (zero-PII claim verified empirically; `docs/PRIVACY.md`) — #46
+- [ ] M3: Performance budgets & operational readiness (`docs/PERFORMANCE.md`) — #47
+- AI evaluation harness deferred — no live AI features in the slice yet (scope cut, noted on #10).
 
 ---
 Definition of Done per issue: acceptance criteria met, lint+types clean, browser-verified evidence, docs updated.
