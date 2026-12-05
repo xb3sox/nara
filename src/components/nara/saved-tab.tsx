@@ -38,32 +38,42 @@ export function SavedTab({
 
   if (loading) {
     return (
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" aria-busy="true">
-        {saved.slice(0, 4).map((s) => (
-          <div key={s} className="space-y-2">
-            <Skeleton className="aspect-[3/4] w-full rounded-xl" />
-            <Skeleton className="h-3 w-2/3" />
-          </div>
-        ))}
-      </div>
+      <section aria-label={t.savedTab} className="space-y-4">
+        {/* One h1 per surface (a11y #45) — see the data branch below. */}
+        <h1 className="sr-only">{t.savedTab}</h1>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" aria-busy="true">
+          {saved.slice(0, 4).map((s) => (
+            <div key={s} className="space-y-2">
+              <Skeleton className="aspect-[3/4] w-full rounded-xl" />
+              <Skeleton className="h-3 w-2/3" />
+            </div>
+          ))}
+        </div>
+      </section>
     );
   }
 
   if (!products.length) {
     return (
-      <div className="flex flex-col items-center gap-3 py-16 text-center">
-        <Heart className="size-8 text-sand" aria-hidden />
-        <p className="font-medium">{t.savedEmpty}</p>
-        <p className="text-sm text-muted-foreground">{t.savedEmptyHint}</p>
-        <Button size="sm" variant="outline" onClick={goDiscover} className="mt-1">
-          {t.discover}
-        </Button>
-      </div>
+      <section aria-label={t.savedTab} className="space-y-4">
+        <h1 className="sr-only">{t.savedTab}</h1>
+        <div className="flex flex-col items-center gap-3 py-16 text-center">
+          <Heart className="size-8 text-sand" aria-hidden />
+          <p className="font-medium">{t.savedEmpty}</p>
+          <p className="text-sm text-muted-foreground">{t.savedEmptyHint}</p>
+          <Button size="sm" variant="outline" onClick={goDiscover} className="mt-1">
+            {t.discover}
+          </Button>
+        </div>
+      </section>
     );
   }
 
   return (
     <section aria-label={t.savedTab} className="space-y-4">
+      {/* One h1 per surface (a11y #45) — Discover's is the visible tagline;
+          the other tabs carry a sr-only h1 naming the tab. */}
+      <h1 className="sr-only">{t.savedTab}</h1>
       <p className="text-xs text-muted-foreground">{t.savedCount(products.length)}</p>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {products.map((p) => (

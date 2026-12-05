@@ -10,6 +10,12 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import { OverlayClose, useOverlayFocusRestore } from "@/components/nara/overlay-close";
 import {
   Dialog,
   DialogContent,
@@ -18,11 +24,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { formatPrice, useNara } from "@/lib/store";
@@ -50,15 +51,32 @@ export function ProductSheet({
 }) {
   const saved = useNara((s) => (slug ? s.saved.includes(slug) : false));
   const toggleSaved = useNara((s) => s.toggleSaved);
+  // a11y #45 (WCAG 2.4.3): restore focus to the opener on close (see hook).
+  const { onOpenAutoFocus, onCloseAutoFocus } = useOverlayFocusRestore();
 
   return (
     <Sheet open={open && !!slug} onOpenChange={(v) => !v && onClose()}>
       <SheetContent
-        side={isMobile ? "bottom" : "right"}
+        /* Desktop side mirrors in RTL (a11y #45, house RTL law): side="right"
+           is PHYSICAL right — in Arabic that is the inline START, and side
+           panels belong at the inline END. LTR keeps "right" (end); Arabic
+           gets "left" (its end). Mobile stays "bottom" (no mirroring axis).
+           Radix owns the matching slide animation per side. */
+        side={isMobile ? "bottom" : lang === "ar" ? "left" : "right"}
+        /* a11y #45: the built-in scaffold close button is 16×16 (WCAG 2.5.8)
+           and hardcodes an English "Close" name — hide it and render the
+           localized 24×24 OverlayClose inside the body instead. The scaffold
+           close is always the last direct child, so this selector is stable. */
         className={cn(
-          "flex flex-col gap-0 p-0",
+          "flex flex-col gap-0 p-0 [&>button:last-of-type]:hidden",
           isMobile ? "h-[92vh] rounded-t-2xl" : "w-full max-w-md sm:max-w-lg"
         )}
+        /* a11y #45 (WCAG 2.4.3): this sheet opens from buttons outside Radix
+           (no SheetTrigger), so Radix's default close handler focuses a null
+           triggerRef and drops focus on <body>. The hook-captured opener gets
+           it back. */
+        onOpenAutoFocus={onOpenAutoFocus}
+        onCloseAutoFocus={onCloseAutoFocus}
       >
         <SheetBody
           slug={slug}
@@ -104,6 +122,8 @@ function SheetBody({
   const [correctionNote, setCorrectionNote] = useState("");
   const [hintDismissed, setHintDismissed] = useState(false);
   const { toast } = useToast();
+  const { onOpenAutoFocus: onCorrectionOpenAutoFocus, onCloseAutoFocus: onCorrectionCloseAutoFocus } =
+    useOverlayFocusRestore();
 
   // Honest not-found: the sheet's own fetch IS the validation, so an unknown
   // slug gets a real "not found" state — never a fabricated product. Checked
@@ -153,6 +173,9 @@ function SheetBody({
 
   return (
     <div className="flex h-full flex-col overflow-y-auto">
+      {/* localized 24×24 close (a11y #45) — replaces the scaffold's built-in
+          (see ProductSheet above); absolute against the fixed sheet content. */}
+      <OverlayClose label={t.close} />
       <div className="relative aspect-[3/4] w-full shrink-0 bg-sand sm:aspect-square">
         <Image src={p.imageUrl} alt={name} fill sizes="(max-width: 640px) 100vw, 512px" className="object-cover" />
         <Badge variant="secondary" className="absolute top-3 start-3 bg-ivory/90 text-ink/70">
@@ -207,9 +230,9 @@ function SheetBody({
       <div className="space-y-4 px-5 pb-6">
         {/* offers */}
         <section aria-label={t.retailer}>
-          <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {t.retailer} · {t.price}
-          </h4>
+          </h3>
           <ul className="space-y-2">
             {p.offers.map((o, i) => {
               const retailerName = lang === "ar" ? o.retailer.nameAr : o.retailer.nameEn;
@@ -225,8 +248,10 @@ function SheetBody({
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <p className="truncate text-sm font-medium">{retailerName}</p>
+                      {/* role="img": an aria-label on a roleless <svg> is not
+                          reliably exposed to AT (a11y #45, WCAG 4.1.2). */}
                       {o.retailer.verified && (
-                        <ShieldCheck className="size-3.5 shrink-0 text-forest" aria-label={t.verified} />
+                        <ShieldCheck className="size-3.5 shrink-0 text-forest" role="img" aria-label={t.verified} />
                       )}
                       {isBest && (
                         <Badge className="bg-forest text-ivory hover:bg-forest" variant="default">
@@ -358,7 +383,7 @@ function SheetBody({
         {/* similar */}
         {data.similar.length > 0 && (
           <section aria-label={t.similar}>
-            <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.similar}</h4>
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t.similar}</h3>
             <div className="no-scrollbar -mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
               {data.similar.map((s) => (
                 <SimilarChip key={s.slug} product={s} lang={lang} t={t} onOpen={onOpen} />
@@ -372,8 +397,14 @@ function SheetBody({
 
       {/* correction dialog — note stored on-device only, never sent */}
       <Dialog open={correctionOpen} onOpenChange={setCorrectionOpen}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
+        <DialogContent
+          className="max-w-sm"
+          showCloseButton={false}
+          onOpenAutoFocus={onCorrectionOpenAutoFocus}
+          onCloseAutoFocus={onCorrectionCloseAutoFocus}
+        >
+          <OverlayClose label={t.close} />
+          <DialogHeader className="text-start sm:text-start">
             <DialogTitle>{t.correctInfo}</DialogTitle>
             <DialogDescription className="text-xs leading-relaxed">{t.correctInfoDesc}</DialogDescription>
           </DialogHeader>
@@ -432,7 +463,9 @@ function SimilarChip({
       className="w-28 shrink-0 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
     >
       <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg bg-sand">
-        <Image src={product.imageUrl} alt={name} fill sizes="112px" className="object-cover" />
+        {/* alt="" — the product name is the visible text inside this button
+            (same Label-in-Name treatment as the card grid, a11y #45). */}
+        <Image src={product.imageUrl} alt="" fill sizes="112px" className="object-cover" />
       </div>
       <p className="mt-1 truncate text-xs font-medium">{name}</p>
       <p className="text-xs text-muted-foreground">

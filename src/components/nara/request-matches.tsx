@@ -119,14 +119,17 @@ function MatchList({
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
+      {/* The action word is sr-only content, not an aria-label (a11y #45, WCAG
+          2.5.3 Label in Name): an aria-label that interleaves the chips with
+          separators ("Show matches — 2 matches · 2 new") does not contain the
+          button's visible text ("2 matches 2 new") as a substring, so axe's
+          label-content-name-mismatch flags it. With the sr-only span the name
+          comes from content: "Show matches, 2 matches, 2 new" — action AND
+          counts, with every visible word present. */}
       <CollapsibleTrigger
-        aria-label={
-          (open ? t.hideMatches : t.showMatches) +
-          ` — ${t.matchesCount(matches.length)}` +
-          (unseen.length > 0 ? ` · ${t.newMatches(unseen.length)}` : "")
-        }
-        className="flex w-full items-center justify-between gap-2 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-h-6 w-full items-center justify-between gap-2 rounded-lg text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
+        <span className="sr-only">{open ? t.hideMatches : t.showMatches}</span>
         <span className="flex flex-wrap items-center gap-1.5">
           <span className="rounded-full bg-forest/10 px-2 py-0.5 text-[11px] font-medium text-forest">
             {t.matchesCount(matches.length)}
@@ -203,13 +206,17 @@ function MatchRow({
         {/* best qualifying offer line: retailer · verified · freshness · checked date */}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
           <span className="text-muted-foreground">{retailer}</span>
+          {/* role="img": an aria-label on a roleless <svg> is not reliably
+              exposed to AT (a11y #45, WCAG 4.1.2). */}
           {bestOffer.retailer.verified && (
-            <ShieldCheck className="size-3.5 shrink-0 text-forest" aria-label={t.verified} />
+            <ShieldCheck className="size-3.5 shrink-0 text-forest" role="img" aria-label={t.verified} />
           )}
+          {/* ink/70 on muted = 5.8:1 (a11y #45) — muted-foreground on muted
+              measured 4.49:1, just under the 4.5:1 AA threshold. */}
           <span
             className={cn(
               "rounded-full px-2 py-0.5 text-[10px] font-medium",
-              fresh === "live" ? "bg-forest/10 text-forest" : "bg-muted text-muted-foreground"
+              fresh === "live" ? "bg-forest/10 text-forest" : "bg-muted text-ink/70"
             )}
           >
             {fresh === "live" ? t.offerLive : t.offerStale}
@@ -254,7 +261,7 @@ function MatchRow({
           {why.map((w, i) => (
             <span
               key={i}
-              className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground"
+              className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-ink/70"
             >
               {whyRowText(w, lang, t)}
             </span>

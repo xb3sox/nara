@@ -119,6 +119,21 @@
   html {
     scroll-behavior: smooth;
   }
+  /* Keyboard focus must clear fixed/sticky overlays (a11y #45, WCAG 2.4.11):
+     - scroll-padding-top: the sticky header (h-14 + border) hides elements
+       scrolled flush to the viewport top — focus landed BEHIND it on the
+       category chip rail.
+     - scroll-padding-bottom: without it, focus auto-scroll pins elements
+       flush to the viewport bottom, where the mobile bottom nav (md:hidden)
+       hides part of their focus ring. */
+  html {
+    scroll-padding-top: 3.75rem;
+  }
+  @media (max-width: 767px) {
+    html {
+      scroll-padding-bottom: 5rem;
+    }
+  }
 }
 
 /* hide scrollbars on horizontal chip rails */
