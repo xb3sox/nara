@@ -243,35 +243,44 @@ function SheetBody({
                     <span className={cn("text-sm font-semibold", !o.inStock && "text-muted-foreground line-through")}>
                       {formatPrice(o.price, lang)}
                     </span>
-                    <Button asChild size="sm" variant={o.inStock ? "default" : "outline"} disabled={!o.inStock}>
-                      <a
-                        href={o.url}
-                        target="_blank"
-                        rel="noopener noreferrer nofollow"
-                        onClick={(e) => {
-                          // Best-effort handoff capture — never preventDefault, so
-                          // the anchor keeps working for middle-click / keyboard.
-                          // Modified clicks (new tab / window) aren't the primary
-                          // handoff intent: only the plain left-click is logged.
-                          // OOS offers are never handoffs (the rendered anchor is
-                          // styled-disabled but <a disabled> doesn't block clicks).
-                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                          if (!o.inStock) return;
-                          logHandoff({
-                            productSlug: p.slug,
-                            productNameEn: p.nameEn,
-                            productNameAr: p.nameAr,
-                            retailerSlug: o.retailer.slug,
-                            retailerNameEn: o.retailer.nameEn,
-                            retailerNameAr: o.retailer.nameAr,
-                            url: o.url,
-                          });
-                        }}
-                      >
+                    {o.inStock ? (
+                      <Button asChild size="sm">
+                        <a
+                          href={o.url}
+                          target="_blank"
+                          rel="noopener noreferrer nofollow"
+                          onClick={(e) => {
+                            // Best-effort handoff capture — never preventDefault, so
+                            // the anchor keeps working for middle-click / keyboard.
+                            // Modified clicks (new tab / window) aren't the primary
+                            // handoff intent: only the plain left-click is logged.
+                            // (OOS offers never render an anchor at all — see below —
+                            // so every click reaching here is a live handoff.)
+                            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                            logHandoff({
+                              productSlug: p.slug,
+                              productNameEn: p.nameEn,
+                              productNameAr: p.nameAr,
+                              retailerSlug: o.retailer.slug,
+                              retailerNameEn: o.retailer.nameEn,
+                              retailerNameAr: o.retailer.nameAr,
+                              url: o.url,
+                            });
+                          }}
+                        >
+                          <ExternalLink className="size-3.5" aria-hidden />
+                          {t.goToStore}
+                        </a>
+                      </Button>
+                    ) : (
+                      // Native disabled button (not a styled-disabled anchor —
+                      // <a disabled> never blocks activation). Same visual shape
+                      // as the outline CTA, zero navigation, keyboard-safe.
+                      <Button size="sm" variant="outline" disabled>
                         <ExternalLink className="size-3.5" aria-hidden />
                         {t.goToStore}
-                      </a>
-                    </Button>
+                      </Button>
+                    )}
                   </div>
                 </li>
               );

@@ -188,8 +188,8 @@ function MatchRow({
       <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-sand">
         <Image src={product.imageUrl} alt={name} fill sizes="56px" className="object-cover" />
         {product.isDemo && (
-          <span className="absolute inset-x-0 bottom-0 truncate bg-ivory/90 px-0.5 py-px text-center text-[8px] font-medium leading-tight text-ink/70">
-            {t.demoBadge}
+          <span className="absolute inset-x-0 bottom-0 truncate bg-ivory/90 px-0.5 py-px text-center text-[10px] font-medium leading-tight text-ink/70">
+            {t.demoShort}
           </span>
         )}
       </div>
