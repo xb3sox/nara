@@ -352,7 +352,7 @@ const raw = {
     orderFeedbackTitle: "ماذا حدث لهذا الطلب؟",
     orderFeedbackDesc: "يبقى جوابك على هذا الجهاز. والقطع المُبقاة تحسّن «استكشف» — فقط أثناء تفعيل التعلّم.",
     outcomeLabel: "النتيجة",
-    outcomeRequired: "اختر «أبقيته» أو «أرجعته» للحفظ",
+    outcomeRequired: "اختر \"أبقيته\" أو \"أرجعته\" للحفظ",
     outcomeNoteLabel: "ملاحظة النتيجة",
     outcomeNotePlaceholder: "مثال: المقاس ممتاز — أبقيته للدوام",
     learningOffFeedback: "التعلّم معطّل — سيُحفظ جوابك لكنه لن يحسّن «استكشف».",

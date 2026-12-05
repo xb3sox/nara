@@ -46,9 +46,11 @@ export function rankByAffinity({ products, saved, signals, orders, learning, sor
     else if (s.kind === "dislike") disliked.add(s.productId);
     else if (s.kind === "purchase") {
       // payload = order id — the order record names the purchased product.
-      // An orphaned signal (order deleted) boosts nothing.
+      // An orphaned signal (order deleted — the store purges these on delete)
+      // boosts nothing, and the outcome is re-checked so a tampered/stale
+      // signal can never boost a returned product (defense-in-depth).
       const order = orderById.get(s.payload);
-      if (order && order.productSlug !== "") purchased.add(order.productSlug);
+      if (order && order.outcome === "kept" && order.productSlug !== "") purchased.add(order.productSlug);
     }
   }
 

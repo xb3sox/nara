@@ -43,7 +43,9 @@ function order(o: Partial<Order> & { id: string }): Order {
     note: "",
     trackingUrl: "",
     returnBy: "",
-    outcome: null,
+    // A live purchase signal implies the answer was "kept" — the store never
+    // leaves one behind otherwise (and ranking re-checks it as defense-in-depth).
+    outcome: "kept",
     fit: null,
     outcomeNote: "",
     outcomeAt: null,
@@ -176,5 +178,16 @@ describe("rankByAffinity — purchase boost (issue #37)", () => {
       orders: [order({ id: "o1", productSlug: "" })], // unlinked — no product to boost
     });
     expect(out.map((p) => p.slug)).toEqual(["a"]);
+  });
+
+  it("a tampered/stale signal on a RETURNED order boosts nothing (outcome re-checked)", () => {
+    // Defense-in-depth (PR #42 review N3): the store purges the signal when
+    // the answer flips to returned, but if persisted state is tampered into a
+    // returned order + surviving signal, ranking must not boost it.
+    const out = rank([product("a", "A"), product("b", "B")], {
+      signals: [signal("purchase", { productId: "a", payload: "o1" })],
+      orders: [order({ id: "o1", productSlug: "a", outcome: "returned" })],
+    });
+    expect(out.map((p) => p.slug)).toEqual(["a", "b"]); // server order, no boost
   });
 });

@@ -262,7 +262,16 @@ export const useNara = create<NaraState>()(
           };
         });
       },
-      deleteOrder: (id) => set((s) => ({ orders: s.orders.filter((o) => o.id !== id) })),
+      // "Permanently removed from this device" (delete-confirm copy) must hold
+      // for the purchase signal too — deleting an order also purges its
+      // purchase signal so it stops counting in You-tab stats and stops
+      // shipping in the data export. An orphaned signal is a live purchase
+      // trace of a record the user asked to erase (PR #42 review S1).
+      deleteOrder: (id) =>
+        set((s) => ({
+          orders: s.orders.filter((o) => o.id !== id),
+          signals: s.signals.filter((x) => !(x.kind === "purchase" && x.payload === id)),
+        })),
       // --- Handoff log ("Go to store" click facts — serves order intake, so it is
       //     NEVER gated by the learning toggle; a click is not a purchase claim) ---
       logHandoff: (h) =>
