@@ -56,13 +56,20 @@ export function YouTab({ t }: { t: Dict }) {
 
   return (
     <section aria-label={t.you} className="space-y-4">
+      {/* One h1 per surface (a11y #45) — Discover's is the visible tagline;
+          the other tabs carry a sr-only h1 naming the tab. */}
+      <h1 className="sr-only">{t.you}</h1>
       {/* language */}
       <div className="rounded-2xl border bg-card p-5">
         <div className="mb-3 flex items-center gap-2">
           <Languages className="size-4 text-forest" aria-hidden />
-          <h3 className="text-sm font-semibold">{t.language}</h3>
+          <h2 className="text-sm font-semibold">{t.language}</h2>
         </div>
-        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t.language}>
+        {/* A pressed-button group (a11y #45), not a radiogroup: radio
+            semantics demand role=radio children with aria-checked and arrow-key
+            roving focus, which this pair of plain buttons doesn't implement —
+            the house aria-pressed pattern is the honest match (WCAG 4.1.2). */}
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label={t.language}>
           <Button
             variant={lang === "en" ? "default" : "outline"}
             onClick={() => setLang("en")}
@@ -86,11 +93,15 @@ export function YouTab({ t }: { t: Dict }) {
           <div className="flex items-start gap-2">
             <Brain className="mt-0.5 size-4 shrink-0 text-forest" aria-hidden />
             <div>
-              <h3 className="text-sm font-semibold">{t.learning}</h3>
+              <h2 className="text-sm font-semibold">{t.learning}</h2>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{t.learningDesc}</p>
             </div>
           </div>
-          <Switch checked={learning} onCheckedChange={toggleLearning} aria-label={t.learning} />
+          {/* h-6 (a11y #45, WCAG 2.5.8): the scaffold switch is h-[1.15rem]
+              (~18px) — under the 24px minimum target size. The class merge
+              grows the track to a real 24px hit target without touching
+              src/components/ui/ (thumb travel is horizontal, unaffected). */}
+          <Switch checked={learning} onCheckedChange={toggleLearning} aria-label={t.learning} className="h-6 w-8" />
         </div>
         <p className="mt-3 text-xs text-muted-foreground">{t.signalsCount(signals.length)}</p>
       </div>
@@ -117,7 +128,9 @@ export function YouTab({ t }: { t: Dict }) {
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
-              <AlertDialogHeader>
+              {/* text-start override (a11y #45): physical sm:text-left
+                  left-aligns Arabic titles in RTL. */}
+              <AlertDialogHeader className="text-start sm:text-start">
                 <AlertDialogTitle>{t.clearDataTitle}</AlertDialogTitle>
                 <AlertDialogDescription>{t.clearDataConfirm}</AlertDialogDescription>
               </AlertDialogHeader>
@@ -141,7 +154,7 @@ export function YouTab({ t }: { t: Dict }) {
       <div className="rounded-2xl bg-sand/60 p-5">
         <div className="mb-2 flex items-center gap-2">
           <ShieldCheck className="size-4 text-forest" aria-hidden />
-          <h3 className="text-sm font-semibold">{t.privacyTitle}</h3>
+          <h2 className="text-sm font-semibold">{t.privacyTitle}</h2>
         </div>
         <p className="text-xs leading-relaxed text-ink/70">{t.privacyBody}</p>
       </div>

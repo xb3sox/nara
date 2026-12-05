@@ -108,11 +108,13 @@ export default function NaraApp() {
           <span role="status" className="sr-only">
             {mounted && unseenMatches > 0 ? t.newMatchesAnnouncement(unseenMatches) : ""}
           </span>
+          {/* Wordmark = "go to Discover" (a11y #45): no aria-label — the
+              content name IS the visible label ("nara."), so WCAG 2.5.3 Label
+              in Name holds by construction. */}
           <button
             type="button"
             onClick={() => setTab("discover")}
             className="nara-wordmark text-xl"
-            aria-label="nara"
           >
             nara<span className="text-forest">.</span>
           </button>
@@ -123,7 +125,9 @@ export default function NaraApp() {
               <button
                 key={tb.key}
                 onClick={() => setTab(tb.key)}
-                aria-current={tab === tb.key ? "page" : undefined}
+                // "true", not "page" (a11y #45): tabs are client state, not
+                // routes (ADR-003) — announcing a page change would be a lie.
+                aria-current={tab === tb.key ? "true" : undefined}
                 className={cn(
                   "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm transition-colors",
                   tab === tb.key ? "bg-ink text-ivory" : "text-ink/70 hover:bg-sand"
@@ -143,10 +147,14 @@ export default function NaraApp() {
             ))}
           </nav>
 
+          {/* Language toggle (a11y #45): the accessible name carries the visible
+              target-language word (WCAG 2.5.3 Label in Name) AND the action —
+              a bare "Language" name conveyed neither the current state nor
+              what pressing the button does. */}
           <button
             type="button"
             onClick={() => setLang(lang === "en" ? "ar" : "en")}
-            aria-label={t.language}
+            aria-label={lang === "en" ? `عربي — ${t.switchToArabic}` : `EN — ${t.switchToEnglish}`}
             className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-ink/80 transition-colors hover:border-ink/40"
           >
             <Languages className="size-3.5" aria-hidden />
@@ -159,9 +167,11 @@ export default function NaraApp() {
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-4 md:pb-8">
         {tab === "discover" && (
           <>
-            <p className="mb-4 text-balance text-2xl font-semibold leading-tight tracking-tight md:text-3xl">
+            {/* The app's one visible top-level heading (a11y #45, WCAG 1.3.1) —
+                every other heading on this surface descends from it. */}
+            <h1 className="mb-4 text-balance text-2xl font-semibold leading-tight tracking-tight md:text-3xl">
               {t.tagline}
-            </p>
+            </h1>
             <DiscoverTab lang={lang} t={t} onOpen={openProduct} />
           </>
         )}
@@ -184,7 +194,9 @@ export default function NaraApp() {
             nara<span className="text-forest">.</span>
           </span>
           <p className="max-w-lg text-[11px] leading-relaxed text-muted-foreground">{t.footer}</p>
-          <span className="rounded-full bg-sand px-2.5 py-0.5 text-[10px] font-medium text-ink/60">
+          {/* ink/70 on sand = 5.8:1 (a11y #45) — ink/60 was 4.26:1, under the
+              4.5:1 AA threshold for normal text. */}
+          <span className="rounded-full bg-sand px-2.5 py-0.5 text-[10px] font-medium text-ink/70">
             {t.guest} · {t.demoBadge}
           </span>
         </div>
@@ -201,10 +213,12 @@ export default function NaraApp() {
             <button
               key={tb.key}
               onClick={() => setTab(tb.key)}
-              aria-current={tab === tb.key ? "page" : undefined}
+              aria-current={tab === tb.key ? "true" : undefined}
               className={cn(
+                // ink/65 on ivory = 5.3:1 (a11y #45) — ink/50 was 3.3:1,
+                // under the 4.5:1 AA threshold for the 10px labels.
                 "flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors",
-                tab === tb.key ? "text-forest" : "text-ink/50"
+                tab === tb.key ? "text-forest" : "text-ink/65"
               )}
             >
               <span className="relative">

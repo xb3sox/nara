@@ -75,6 +75,9 @@ export function RequestsTab({
 
   return (
     <section aria-label={t.requests} className="space-y-4">
+      {/* One h1 per surface (a11y #45) — Discover's is the visible tagline;
+          the other tabs carry a sr-only h1 naming the tab. */}
+      <h1 className="sr-only">{t.requests}</h1>
       {sorted.length === 0 ? (
         <>
           <div className="flex flex-col items-center gap-2 py-10 text-center">
@@ -121,7 +124,7 @@ export function RequestsTab({
       )}
 
       <div className="rounded-2xl border bg-card p-5">
-        <h3 className="mb-3 text-sm font-semibold">{t.requestsHow}</h3>
+        <h2 className="mb-3 text-sm font-semibold">{t.requestsHow}</h2>
         <ol className="space-y-3">
           {steps.map((s, i) => (
             <li key={i} className="flex items-center gap-3">
@@ -170,7 +173,7 @@ function RequestCard({
   const paused = request.status === "paused";
 
   const chipClass = expired
-    ? "bg-muted text-muted-foreground" // neutral-honest: expiry is a rule, not an error
+    ? "bg-muted text-ink/70" // ink/70 on muted = 5.8:1 (a11y #45) — muted-foreground was 4.49:1
     : paused
       ? "bg-sand text-ink/70"
       : "bg-forest/10 text-forest";
@@ -220,7 +223,9 @@ function RequestCard({
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
-              <AlertDialogHeader>
+              {/* text-start override (a11y #45): physical sm:text-left
+                  left-aligns Arabic titles in RTL. */}
+              <AlertDialogHeader className="text-start sm:text-start">
                 <AlertDialogTitle>{t.deleteRequest}</AlertDialogTitle>
                 <AlertDialogDescription>{t.deleteRequestConfirm}</AlertDialogDescription>
               </AlertDialogHeader>

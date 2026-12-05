@@ -64,6 +64,9 @@ export function OrdersTab({
 
   return (
     <section aria-label={t.orders} className="space-y-4">
+      {/* One h1 per surface (a11y #45) — Discover's is the visible tagline;
+          the other tabs carry a sr-only h1 naming the tab. */}
+      <h1 className="sr-only">{t.orders}</h1>
       {sorted.length === 0 ? (
         <>
           <div className="flex flex-col items-center gap-2 py-10 text-center">
@@ -106,7 +109,7 @@ export function OrdersTab({
       )}
 
       <div className="rounded-2xl border bg-card p-5">
-        <h3 className="mb-3 text-sm font-semibold">{t.ordersHow}</h3>
+        <h2 className="mb-3 text-sm font-semibold">{t.ordersHow}</h2>
         <ol className="space-y-3">
           {steps.map((s, i) => (
             <li key={i} className="flex items-center gap-3">
@@ -167,7 +170,7 @@ function OrderCard({
           <div className="flex items-center gap-1.5">
             <p className="truncate text-start text-sm font-medium">{retailerName}</p>
             {order.source === "handoff" && (
-              <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+              <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-ink/70">
                 {t.viaNara}
               </span>
             )}
@@ -195,14 +198,16 @@ function OrderCard({
           </p>
           {/* Return window + tracking + outcome — user-entered values, derived
               states. Chips follow the viaNara chip language (rounded-full px-2
-              py-0.5 text-[10px] font-medium). The outcome chip leads: what
-              happened to the purchase is the headline fact (issue #37). */}
+              py-0.5 text-[10px] font-medium) with a min-h-6 target on every
+              interactive chip (WCAG 2.5.8, a11y #45 — they measured 19–21px).
+              The outcome chip leads: what happened to the purchase is the
+              headline fact (issue #37). */}
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             {order.outcome === null ? (
               <button
                 type="button"
                 onClick={openFeedback}
-                className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:border-ink/30 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-6 items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:border-ink/30 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Plus className="size-3" aria-hidden />
                 {t.feedbackCTA}
@@ -212,10 +217,10 @@ function OrderCard({
                 type="button"
                 onClick={openFeedback}
                 className={cn(
-                  "rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "inline-flex min-h-6 items-center rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   order.outcome === "kept"
                     ? "bg-forest/10 text-forest hover:bg-forest/20"
-                    : "bg-muted text-muted-foreground hover:text-ink"
+                    : "bg-muted text-ink/70 hover:text-ink"
                 )}
               >
                 {order.outcome === "kept" ? t.kept : t.returned}
@@ -232,7 +237,7 @@ function OrderCard({
               </span>
             )}
             {rState === "closed" && (
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-ink/70">
                 {t.returnClosed}
               </span>
             )}
@@ -241,7 +246,7 @@ function OrderCard({
                 href={order.trackingUrl}
                 target="_blank"
                 rel="noopener noreferrer nofollow"
-                className="inline-flex items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[10px] font-medium text-forest transition-colors hover:bg-sand/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-6 items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[10px] font-medium text-forest transition-colors hover:bg-sand/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Truck className="size-3" aria-hidden />
                 {t.trackParcel}
@@ -251,7 +256,7 @@ function OrderCard({
               <button
                 type="button"
                 onClick={openDetails}
-                className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:border-ink/30 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-6 items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:border-ink/30 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Plus className="size-3" aria-hidden />
                 {t.addTracking}
@@ -276,7 +281,9 @@ function OrderCard({
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
-              <AlertDialogHeader>
+              {/* text-start override (a11y #45): physical sm:text-left
+                  left-aligns Arabic titles in RTL. */}
+              <AlertDialogHeader className="text-start sm:text-start">
                 <AlertDialogTitle>{t.deleteOrder}</AlertDialogTitle>
                 <AlertDialogDescription>{t.deleteOrderConfirm}</AlertDialogDescription>
               </AlertDialogHeader>

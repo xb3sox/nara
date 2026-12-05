@@ -83,8 +83,16 @@ export function DiscoverTab({
             className="h-11 rounded-xl bg-card ps-9 text-sm"
           />
         </div>
+        {/* Sort control (a11y #45): the accessible name carries the label AND
+            the current value — the trigger is icon-only on mobile, and on sm+
+            its visible text must be part of its name (WCAG 2.5.3). */}
         <Select value={sort} onValueChange={setSort}>
-          <SelectTrigger aria-label={t.sortFeatured} className="h-11 w-11 rounded-xl sm:w-auto sm:gap-2 sm:ps-3">
+          <SelectTrigger
+            aria-label={`${t.sortLabel}: ${
+              sort === "price-asc" ? t.sortPriceAsc : sort === "price-desc" ? t.sortPriceDesc : t.sortFeatured
+            }`}
+            className="h-11 w-11 rounded-xl sm:w-auto sm:gap-2 sm:ps-3"
+          >
             <SlidersHorizontal className="size-4" aria-hidden />
             <SelectValue className="hidden sm:block" />
           </SelectTrigger>
@@ -96,16 +104,31 @@ export function DiscoverTab({
         </Select>
       </div>
 
-      {/* categories */}
-      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4" role="tablist" aria-label={t.all}>
+      {/* categories — a filter group of chips (a11y #45), not a tablist: there
+          is no tabpanel and no arrow-key management, so tab semantics would
+          promise behaviour this rail doesn't have (WCAG 4.1.2). House
+          aria-pressed chip pattern instead. */}
+      <div
+        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4"
+        role="group"
+        aria-label={t.category}
+      >
         {cats.map((c) => (
           <button
             key={c.key || "all"}
-            role="tab"
-            aria-selected={category === c.key}
+            aria-pressed={category === c.key}
             onClick={() => setCategory(c.key)}
+            onFocus={(e) => {
+              // Keyboard focus on a horizontally-clipped chip leaves the focus
+              // ring mostly off-screen (a11y #45, WCAG 2.4.7). Mouse/touch
+              // focus is left untouched — only :focus-visible centers the
+              // chip in its rail so the whole ring is visible.
+              if (e.target.matches(":focus-visible")) {
+                e.target.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+              }
+            }}
             className={cn(
-              "shrink-0 rounded-full border px-4 py-1.5 text-xs font-medium transition-colors",
+              "min-h-6 shrink-0 rounded-full border px-4 py-1.5 text-xs font-medium transition-colors",
               category === c.key
                 ? "border-ink bg-ink text-ivory"
                 : "border-border bg-card text-ink/70 hover:border-ink/30"

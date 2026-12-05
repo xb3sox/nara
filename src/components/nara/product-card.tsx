@@ -26,16 +26,20 @@ export function ProductCardView({
 
   return (
     <article className="group relative">
+      {/* No aria-label here (a11y #45): the accessible name must contain the
+          card's visible text (brand, name, price, offers — WCAG 2.5.3 Label in
+          Name). The photo is decorative to the name — the product name is the
+          visible heading inside this button — so alt="" keeps the computed
+          name clean instead of announcing it twice. */}
       <button
         type="button"
         onClick={() => onOpen(product.slug)}
         className="block w-full text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
-        aria-label={name}
       >
         <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-sand">
           <Image
             src={product.imageUrl}
-            alt={name}
+            alt=""
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 240px"
             className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
@@ -48,7 +52,7 @@ export function ProductCardView({
         </div>
         <div className="mt-2 space-y-0.5 px-0.5">
           <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{brand}</p>
-          <h3 className="text-sm font-medium leading-snug line-clamp-1">{name}</h3>
+          <h2 className="text-sm font-medium leading-snug line-clamp-1">{name}</h2>
           <div className="flex items-baseline gap-1.5">
             {product.bestPrice != null ? (
               <>
