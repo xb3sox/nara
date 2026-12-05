@@ -10,6 +10,15 @@ import type { Lang } from "@/lib/i18n";
  *  `manual` is never a lesser record. */
 export type OrderSource = "manual" | "handoff";
 
+/** What actually happened to a purchase (issue #37) — a FACT the user reports,
+ *  not a taste signal. Recorded ungated (explicit intent, like the order itself);
+ *  only its propagation into shopping memory is gated. */
+export type OrderOutcome = "kept" | "returned";
+
+/** How a product-linked order fit (issue #37) — a fact about the item, stored on
+ *  the ORDER only (never a signal; nothing consumes it yet). */
+export type OrderFit = "small" | "true" | "large";
+
 /** A guest-confirmed purchase. On-device only — zero PII, never sent to a server. */
 export type Order = {
   id: string; // crypto.randomUUID()
@@ -26,14 +35,29 @@ export type Order = {
   note: string; // "" when absent; stays on device
   trackingUrl: string; // user-pasted http(s) tracking link; "" = none — nara never invents one (issue #36)
   returnBy: string; // ISO "YYYY-MM-DD" user-entered return deadline; "" = none — never fabricated
+  outcome: OrderOutcome | null; // kept | returned | null = unanswered (issue #37) — a user-reported fact, never fabricated
+  fit: OrderFit | null; // fit report — product-linked orders only; null = not reported
+  outcomeNote: string; // free note about the outcome; "" when absent
+  outcomeAt: string | null; // ISO timestamp of the latest outcome answer; null = never answered
   createdAt: string; // ISO timestamp of intake
 };
 
-/** Post-checkout growth fields — the ONLY mutable part of an order record.
- *  Intake fields (retailer, date, total, product linkage, source, orderNumber)
- *  are immutable by type: this Pick<> makes it structural. Every value here is
+/** Post-checkout growth fields editable via `updateOrder` — intake fields
+ *  (retailer, date, total, product linkage, source, orderNumber) are immutable
+ *  by type: this Pick<> makes it structural. The outcome answer is also
+ *  post-checkout growth, but flows through its own action (`setOrderOutcome`)
+ *  because it carries shopping-memory side effects. Every value here is
  *  user-entered; nara is not a tracking aggregator and fills in nothing. */
 export type OrderPatch = Pick<Order, "trackingUrl" | "returnBy" | "note">;
+
+/** Input for `setOrderOutcome` — the user's answer about what happened to an
+ *  order. Fit is only meaningful for product-linked orders; the store forces
+ *  null for unlinked ones regardless of what is passed. */
+export type OrderOutcomeInput = {
+  outcome: OrderOutcome;
+  fit: OrderFit | null;
+  outcomeNote: string;
+};
 
 /** A "Go to store" click fact — captured at handoff, never a purchase claim.
  *  On-device only; TTL-bounded; never gated by the learning toggle (serves order intake). */
@@ -75,12 +99,12 @@ export function recordHandoff(
 }
 
 /** A shopping-memory learning signal. On-device only — zero PII, never sent to a server. */
-export type SignalKind = "like" | "dislike" | "correction";
+export type SignalKind = "like" | "dislike" | "correction" | "purchase";
 export type Signal = {
   id: string; // crypto.randomUUID()
-  productId: string; // product slug
+  productId: string; // product slug (for purchase: the purchased product's slug)
   kind: SignalKind;
-  payload: string; // correction note ("" for like / dislike)
+  payload: string; // correction note ("" for like / dislike); order id for purchase
   createdAt: string; // ISO timestamp
 };
 
@@ -128,13 +152,14 @@ type NaraState = {
   orders: Order[]; // guest-confirmed purchases (records, not learning signals — never gated by the learning toggle)
   handoffs: Handoff[]; // "Go to store" click facts — 7-day TTL, capped, on-device only (order-intake memory, never gated by the learning toggle)
   requests: Request[]; // persistent shopping requests — explicit user intent, NEVER gated by the learning toggle (like orders)
-  signals: Signal[]; // shopping-memory signals (like / dislike / correction — gated by the learning toggle)
+  signals: Signal[]; // shopping-memory signals (like / dislike / correction / purchase — gated by the learning toggle; purchase is emitted by setOrderOutcome for kept, product-linked orders)
   setLang: (l: Lang) => void;
   toggleLearning: () => void;
   toggleSaved: (slug: string) => void;
   isSaved: (slug: string) => boolean;
-  addOrder: (o: Omit<Order, "id" | "createdAt" | "trackingUrl" | "returnBy">) => void;
+  addOrder: (o: Omit<Order, "id" | "createdAt" | "trackingUrl" | "returnBy" | "outcome" | "fit" | "outcomeNote" | "outcomeAt">) => void;
   updateOrder: (id: string, patch: OrderPatch) => void; // post-checkout growth ONLY — see OrderPatch
+  setOrderOutcome: (id: string, input: OrderOutcomeInput) => void; // outcome answer — records ungated; purchase-signal propagation gated (issue #37)
   deleteOrder: (id: string) => void;
   logHandoff: (h: Omit<Handoff, "id" | "at">) => void;
   addRequest: (r: Omit<Request, "id" | "createdAt" | "expiresAt" | "status" | "seenSlugs">) => void;
@@ -164,14 +189,25 @@ export const useNara = create<NaraState>()(
           saved: s.saved.includes(slug) ? s.saved.filter((x) => x !== slug) : [slug, ...s.saved],
         })),
       isSaved: (slug) => get().saved.includes(slug),
-      // Intake can only create a bare record — trackingUrl/returnBy are "" at
-      // birth (the same structural-invariant trick as addRequest): the order
-      // grows after checkout, exclusively through updateOrder, and only with
-      // what the user pastes. Never fabricated here.
+      // Intake can only create a bare record — trackingUrl/returnBy are "" and
+      // outcome/fit/outcomeNote/outcomeAt are null/""/null at birth (the same
+      // structural-invariant trick as addRequest): the order grows after
+      // checkout, exclusively through updateOrder / setOrderOutcome, and only
+      // with what the user enters. Never fabricated here.
       addOrder: (o) =>
         set((s) => ({
           orders: [
-            { ...o, trackingUrl: "", returnBy: "", id: crypto.randomUUID(), createdAt: new Date().toISOString() },
+            {
+              ...o,
+              trackingUrl: "",
+              returnBy: "",
+              outcome: null,
+              fit: null,
+              outcomeNote: "",
+              outcomeAt: null,
+              id: crypto.randomUUID(),
+              createdAt: new Date().toISOString(),
+            },
             ...s.orders,
           ],
         })),
@@ -179,7 +215,63 @@ export const useNara = create<NaraState>()(
         set((s) => ({
           orders: s.orders.map((o) => (o.id === id ? { ...o, ...patch } : o)),
         })),
-      deleteOrder: (id) => set((s) => ({ orders: s.orders.filter((o) => o.id !== id) })),
+      // --- Post-purchase feedback (issue #37) ---
+      // The outcome ALWAYS records (a fact the user reported — explicit intent,
+      // like the order itself, never gated by the learning toggle). Only the
+      // propagation into shopping memory is gated: a purchase signal is
+      // (re)emitted solely while learning is on, the order is product-linked,
+      // and the item was kept. The signal set for this order is rebuilt on every
+      // answer — drop any existing purchase signal for this order id, then add a
+      // fresh one only when warranted — so re-answers replace and never
+      // double-count (kept→returned removes, returned→kept re-adds, a same
+      // answer re-saved refreshes). A return is a fact, not taste: it NEVER
+      // emits or keeps a signal.
+      setOrderOutcome: (id, { outcome, fit, outcomeNote }) => {
+        // Single clock read — outcomeAt and the signal's createdAt always agree.
+        const now = new Date().toISOString();
+        set((s) => {
+          const order = s.orders.find((o) => o.id === id);
+          if (!order) return s; // order already deleted → nothing to answer
+          const linked = order.productSlug !== "";
+          const rest = s.signals.filter((x) => !(x.kind === "purchase" && x.payload === id));
+          const wantSignal = s.learning && linked && outcome === "kept";
+          return {
+            orders: s.orders.map((o) =>
+              o.id === id
+                ? {
+                    ...o,
+                    outcome,
+                    fit: linked ? fit : null, // fit sizes a product — unlinked orders have nothing to size
+                    outcomeNote: outcomeNote.trim(),
+                    outcomeAt: now,
+                  }
+                : o
+            ),
+            signals: wantSignal
+              ? [
+                  {
+                    id: crypto.randomUUID(),
+                    productId: order.productSlug,
+                    kind: "purchase",
+                    payload: id,
+                    createdAt: now,
+                  },
+                  ...rest,
+                ]
+              : rest,
+          };
+        });
+      },
+      // "Permanently removed from this device" (delete-confirm copy) must hold
+      // for the purchase signal too — deleting an order also purges its
+      // purchase signal so it stops counting in You-tab stats and stops
+      // shipping in the data export. An orphaned signal is a live purchase
+      // trace of a record the user asked to erase (PR #42 review S1).
+      deleteOrder: (id) =>
+        set((s) => ({
+          orders: s.orders.filter((o) => o.id !== id),
+          signals: s.signals.filter((x) => !(x.kind === "purchase" && x.payload === id)),
+        })),
       // --- Handoff log ("Go to store" click facts — serves order intake, so it is
       //     NEVER gated by the learning toggle; a click is not a purchase claim) ---
       logHandoff: (h) =>
@@ -274,7 +366,7 @@ export const useNara = create<NaraState>()(
     }),
     {
       name: "nara-store",
-      version: 3,
+      version: 4,
       // v0 (M1/M2) requests lack `seenSlugs`. The migration is additive-only:
       // seenSlugs: [] is the honest default — it never claims a match was seen
       // (M2 didn't track it), so pre-M3 matches re-surface as "new" exactly
@@ -310,6 +402,18 @@ export const useNara = create<NaraState>()(
             ...o,
             trackingUrl: o.trackingUrl ?? "",
             returnBy: o.returnBy ?? "",
+          }));
+        }
+        // v3 orders lack the post-purchase feedback fields (issue #37). Additive
+        // with honest defaults: outcome/fit/outcomeAt null and outcomeNote "" —
+        // an answer nara never received must never appear fabricated.
+        if (version < 4) {
+          s.orders = (Array.isArray(s.orders) ? s.orders : []).map((o) => ({
+            ...o,
+            outcome: o.outcome ?? null,
+            fit: o.fit ?? null,
+            outcomeNote: o.outcomeNote ?? "",
+            outcomeAt: o.outcomeAt ?? null,
           }));
         }
         return s as NaraState;

@@ -14,6 +14,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import type { Dict, Lang } from "@/lib/i18n";
 import { formatDate, todayIso } from "@/lib/dates";
@@ -21,6 +22,7 @@ import { formatPriceExact, useNara, type Order } from "@/lib/store";
 import { daysLeft, returnState } from "@/lib/order-lifecycle";
 import { OrderFormDialog } from "./order-form-dialog";
 import { OrderDetailsDialog } from "./order-details-dialog";
+import { OrderFeedbackDialog } from "./order-feedback-dialog";
 
 export function OrdersTab({
   lang,
@@ -141,6 +143,12 @@ function OrderCard({
     setDetailsSession((n) => n + 1);
     setDetailsOpen(true);
   };
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackSession, setFeedbackSession] = useState(0); // remount key — fresh answer state per open
+  const openFeedback = () => {
+    setFeedbackSession((n) => n + 1);
+    setFeedbackOpen(true);
+  };
   const deleteOrder = useNara((s) => s.deleteOrder);
   const { toast } = useToast();
   const retailerName = lang === "ar" ? order.retailerNameAr : order.retailerNameEn;
@@ -149,6 +157,8 @@ function OrderCard({
   // Derived at render, never stored — the chip follows whatever the record says.
   const rState = returnState(order, today);
   const left = daysLeft(order, today);
+  const fitText =
+    order.fit === "small" ? t.fitSmall : order.fit === "large" ? t.fitLarge : order.fit === "true" ? t.fitTrue : null;
 
   return (
     <li className="rounded-2xl border bg-card p-4">
@@ -183,10 +193,34 @@ function OrderCard({
             {formatDate(order.date, lang)}
             {order.orderNumber ? ` · #${order.orderNumber}` : ""}
           </p>
-          {/* Return window + tracking — user-entered values, derived states.
-              Chips follow the viaNara chip language (rounded-full px-2 py-0.5
-              text-[10px] font-medium). */}
+          {/* Return window + tracking + outcome — user-entered values, derived
+              states. Chips follow the viaNara chip language (rounded-full px-2
+              py-0.5 text-[10px] font-medium). The outcome chip leads: what
+              happened to the purchase is the headline fact (issue #37). */}
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {order.outcome === null ? (
+              <button
+                type="button"
+                onClick={openFeedback}
+                className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:border-ink/30 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Plus className="size-3" aria-hidden />
+                {t.feedbackCTA}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={openFeedback}
+                className={cn(
+                  "rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  order.outcome === "kept"
+                    ? "bg-forest/10 text-forest hover:bg-forest/20"
+                    : "bg-muted text-muted-foreground hover:text-ink"
+                )}
+              >
+                {order.outcome === "kept" ? t.kept : t.returned}
+              </button>
+            )}
             {rState === "open" && left !== null && (
               <span className="rounded-full bg-forest/10 px-2 py-0.5 text-[10px] font-medium text-forest">
                 {t.daysLeft(left)}
@@ -262,14 +296,32 @@ function OrderCard({
           </AlertDialog>
         </div>
       </div>
-      {order.note ? <p className="mt-2 text-xs text-muted-foreground">{order.note}</p> : null}
-      {/* Keyed per open session: the form inside always starts from the
+      {/* Muted fact lines — fit (product-linked answered orders only), the
+          intake note, and the outcome note; each renders only when present. */}
+      {(order.fit !== null || order.note !== "" || order.outcomeNote !== "") && (
+        <div className="mt-2 space-y-1">
+          {fitText !== null && (
+            <p className="text-xs text-muted-foreground">{`${t.fitLabel}: ${fitText}`}</p>
+          )}
+          {order.note !== "" && <p className="text-xs text-muted-foreground">{order.note}</p>}
+          {order.outcomeNote !== "" && <p className="text-xs text-muted-foreground">{order.outcomeNote}</p>}
+        </div>
+      )}
+      {/* Keyed per open session: the forms inside always start from the
           order's current values — a cancelled edit never leaks. */}
       <OrderDetailsDialog
-        key={detailsSession}
+        key={`details-${detailsSession}`}
         order={order}
         open={detailsOpen}
         onOpenChange={setDetailsOpen}
+        lang={lang}
+        t={t}
+      />
+      <OrderFeedbackDialog
+        key={`feedback-${feedbackSession}`}
+        order={order}
+        open={feedbackOpen}
+        onOpenChange={setFeedbackOpen}
         lang={lang}
         t={t}
       />
