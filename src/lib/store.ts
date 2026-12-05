@@ -24,8 +24,16 @@ export type Order = {
   date: string; // ISO "YYYY-MM-DD" local-date semantics
   total: number; // SAR, > 0, rounded to 2 decimals at intake
   note: string; // "" when absent; stays on device
+  trackingUrl: string; // user-pasted http(s) tracking link; "" = none — nara never invents one (issue #36)
+  returnBy: string; // ISO "YYYY-MM-DD" user-entered return deadline; "" = none — never fabricated
   createdAt: string; // ISO timestamp of intake
 };
+
+/** Post-checkout growth fields — the ONLY mutable part of an order record.
+ *  Intake fields (retailer, date, total, product linkage, source, orderNumber)
+ *  are immutable by type: this Pick<> makes it structural. Every value here is
+ *  user-entered; nara is not a tracking aggregator and fills in nothing. */
+export type OrderPatch = Pick<Order, "trackingUrl" | "returnBy" | "note">;
 
 /** A "Go to store" click fact — captured at handoff, never a purchase claim.
  *  On-device only; TTL-bounded; never gated by the learning toggle (serves order intake). */
@@ -125,7 +133,8 @@ type NaraState = {
   toggleLearning: () => void;
   toggleSaved: (slug: string) => void;
   isSaved: (slug: string) => boolean;
-  addOrder: (o: Omit<Order, "id" | "createdAt">) => void;
+  addOrder: (o: Omit<Order, "id" | "createdAt" | "trackingUrl" | "returnBy">) => void;
+  updateOrder: (id: string, patch: OrderPatch) => void; // post-checkout growth ONLY — see OrderPatch
   deleteOrder: (id: string) => void;
   logHandoff: (h: Omit<Handoff, "id" | "at">) => void;
   addRequest: (r: Omit<Request, "id" | "createdAt" | "expiresAt" | "status" | "seenSlugs">) => void;
@@ -155,8 +164,21 @@ export const useNara = create<NaraState>()(
           saved: s.saved.includes(slug) ? s.saved.filter((x) => x !== slug) : [slug, ...s.saved],
         })),
       isSaved: (slug) => get().saved.includes(slug),
+      // Intake can only create a bare record — trackingUrl/returnBy are "" at
+      // birth (the same structural-invariant trick as addRequest): the order
+      // grows after checkout, exclusively through updateOrder, and only with
+      // what the user pastes. Never fabricated here.
       addOrder: (o) =>
-        set((s) => ({ orders: [{ ...o, id: crypto.randomUUID(), createdAt: new Date().toISOString() }, ...s.orders] })),
+        set((s) => ({
+          orders: [
+            { ...o, trackingUrl: "", returnBy: "", id: crypto.randomUUID(), createdAt: new Date().toISOString() },
+            ...s.orders,
+          ],
+        })),
+      updateOrder: (id, patch) =>
+        set((s) => ({
+          orders: s.orders.map((o) => (o.id === id ? { ...o, ...patch } : o)),
+        })),
       deleteOrder: (id) => set((s) => ({ orders: s.orders.filter((o) => o.id !== id) })),
       // --- Handoff log ("Go to store" click facts — serves order intake, so it is
       //     NEVER gated by the learning toggle; a click is not a purchase claim) ---
@@ -252,7 +274,7 @@ export const useNara = create<NaraState>()(
     }),
     {
       name: "nara-store",
-      version: 2,
+      version: 3,
       // v0 (M1/M2) requests lack `seenSlugs`. The migration is additive-only:
       // seenSlugs: [] is the honest default — it never claims a match was seen
       // (M2 didn't track it), so pre-M3 matches re-surface as "new" exactly
@@ -279,6 +301,16 @@ export const useNara = create<NaraState>()(
             source: o.source ?? "manual",
           }));
           s.handoffs = Array.isArray(s.handoffs) ? s.handoffs : [];
+        }
+        // v2 orders lack the post-checkout growth fields `trackingUrl` /
+        // `returnBy` (issue #36). Additive with honest defaults: "" = none —
+        // a deadline nara never received must never appear fabricated.
+        if (version < 3) {
+          s.orders = (Array.isArray(s.orders) ? s.orders : []).map((o) => ({
+            ...o,
+            trackingUrl: o.trackingUrl ?? "",
+            returnBy: o.returnBy ?? "",
+          }));
         }
         return s as NaraState;
       },
