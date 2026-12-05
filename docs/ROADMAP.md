@@ -30,7 +30,9 @@ Guest discovery feed, bilingual search, category chips, sorting, product evaluat
 - [x] M3: Qualified match notifications — identity-based seen-state (`Request.seenSlugs`), tab badge = Σ unseen matches, per-request "N new" chips, mark-seen on expand, v0→v1 persist migration — #26
 
 ## Phase 06 — Purchase lifecycle 🚧
-- [ ] M1: Handoff attribution & product-linked order records — on-device "Go to store" click log (7-day TTL, capped), order-form prefill chips, linked item line + "Found via nara" on order cards, v1→v2 persist migration — #35
+- [x] M1: Handoff attribution & product-linked order records — on-device "Go to store" click log (7-day TTL, capped), order-form prefill chips, linked item line + "Found via nara" on order cards, v1→v2 persist migration — #35, PR #38
+- [x] M2: Tracking links & return deadlines — user-pasted trackingUrl + returnBy (intake immutable by type), pure order-lifecycle states, order details dialog with quick picks, summary strip + per-card chips, v2→v3 persist migration — #36, PR #40
+- [ ] M3: Post-purchase feedback loop — #37
 Purchase records, attribution, tracking links, return deadlines, feedback (Orders tab empty-state live).
 
 ## Phase 07 — Virtual try-on 🏳
