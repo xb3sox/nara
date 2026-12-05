@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { OverlayClose, useOverlayFocusRestore } from "@/components/nara/overlay-close";
 import { cn } from "@/lib/utils";
 import type { Dict, Lang } from "@/lib/i18n";
 import type { RetailerView } from "@/lib/catalogue";
@@ -45,6 +46,8 @@ export function OrderFormDialog({
   const addOrder = useNara((s) => s.addOrder);
   const handoffs = useNara((s) => s.handoffs); // newest first (store invariant)
   const { toast } = useToast();
+  // a11y #45 (WCAG 2.4.3): restore focus to the opener on close (see hook).
+  const { onOpenAutoFocus, onCloseAutoFocus } = useOverlayFocusRestore();
 
   const [retailerSlug, setRetailerSlug] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
@@ -153,8 +156,16 @@ export function OrderFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-h-[85vh] max-w-md overflow-y-auto">
-        <DialogHeader>
+      <DialogContent
+        className="max-h-[85vh] max-w-md overflow-y-auto"
+        showCloseButton={false}
+        onOpenAutoFocus={onOpenAutoFocus}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
+        <OverlayClose label={t.close} />
+        {/* text-start override (a11y #45): the scaffold header is sm:text-left
+            (physical), which left-aligns Arabic titles in RTL. */}
+        <DialogHeader className="text-start sm:text-start">
           <DialogTitle>{t.confirmOrder}</DialogTitle>
           <DialogDescription>{t.confirmOrderDesc}</DialogDescription>
         </DialogHeader>
