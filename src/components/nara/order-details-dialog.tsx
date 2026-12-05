@@ -66,7 +66,11 @@ export function OrderDetailsDialog({
 
     // Optional, but when present it can't predate the purchase. PAST dates ≥
     // order date are allowed — the card then renders the honest "closed" state.
-    const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(returnBy);
+    // Real-date check (not just the shape): a regex-valid non-date like
+    // "2025-13-45" parses to NaN and must never reach the store (parity with
+    // the intake form's dateOk).
+    const dateOk =
+      /^\d{4}-\d{2}-\d{2}$/.test(returnBy) && !isNaN(new Date(`${returnBy}T00:00:00`).getTime());
     if (returnBy !== "" && !dateOk) errs.returnBy = t.fieldRequired;
     else if (dateOk && returnBy < order.date) errs.returnBy = t.returnBeforeOrder;
 
