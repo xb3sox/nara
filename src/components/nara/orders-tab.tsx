@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, PackageSearch, Plus, ReceiptText, Trash2, Truck } from "lucide-react";
+import { ChevronRight, Info, PackageSearch, Plus, ReceiptText, Trash2, Truck } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,9 +16,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import type { Dict, Lang } from "@/lib/i18n";
-import { formatDate } from "@/lib/dates";
+import { formatDate, todayIso } from "@/lib/dates";
 import { formatPriceExact, useNara, type Order } from "@/lib/store";
+import { daysLeft, returnState } from "@/lib/order-lifecycle";
 import { OrderFormDialog } from "./order-form-dialog";
+import { OrderDetailsDialog } from "./order-details-dialog";
 
 export function OrdersTab({
   lang,
@@ -41,6 +43,17 @@ export function OrdersTab({
       (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0)
   );
 
+  // Return-window counts are DERIVED at render — one clock read, pure functions.
+  const today = todayIso();
+  const openReturns = sorted.filter((o) => {
+    const st = returnState(o, today);
+    return st === "open" || st === "lastday";
+  }).length;
+  const closingSoon = sorted.filter((o) => {
+    const d = daysLeft(o, today);
+    return d !== null && d >= 0 && d <= 3;
+  }).length;
+
   const steps = [
     { icon: ReceiptText, text: t.ordersStep1 },
     { icon: Truck, text: t.ordersStep3 },
@@ -55,7 +68,6 @@ export function OrdersTab({
             <PackageSearch className="size-8 text-sand" aria-hidden />
             <p className="font-medium">{t.ordersEmpty}</p>
             <p className="max-w-xs text-sm text-muted-foreground">{t.ordersEmptyHint}</p>
-            <p className="max-w-xs text-xs text-muted-foreground">{t.ordersSoon}</p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">
             <Button size="sm" onClick={() => setFormOpen(true)} className="gap-1.5">
@@ -76,12 +88,18 @@ export function OrdersTab({
               {t.confirmOrder}
             </Button>
           </div>
+          {openReturns > 0 && (
+            <p className="w-fit rounded-full bg-forest/10 px-3 py-1 text-xs font-medium text-forest">
+              {t.openReturns(openReturns)}
+              {closingSoon > 0 ? ` · ${t.closingSoon(closingSoon)}` : ""}
+            </p>
+          )}
           <ul className="space-y-3">
             {sorted.map((o) => (
-              <OrderCard key={o.id} order={o} lang={lang} t={t} onOpen={onOpen} />
+              <OrderCard key={o.id} order={o} today={today} lang={lang} t={t} onOpen={onOpen} />
             ))}
           </ul>
-          <p className="text-xs text-muted-foreground">{t.ordersSoon}</p>
+          <p className="text-xs text-muted-foreground">{t.ordersOnDevice}</p>
         </>
       )}
 
@@ -106,19 +124,31 @@ export function OrdersTab({
 
 function OrderCard({
   order,
+  today,
   lang,
   t,
   onOpen,
 }: {
   order: Order;
+  today: string; // single clock read per render (OrdersTab) — states stay pure
   lang: Lang;
   t: Dict;
   onOpen: (slug: string) => void;
 }) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsSession, setDetailsSession] = useState(0); // remount key — fresh form state per open
+  const openDetails = () => {
+    setDetailsSession((n) => n + 1);
+    setDetailsOpen(true);
+  };
   const deleteOrder = useNara((s) => s.deleteOrder);
   const { toast } = useToast();
   const retailerName = lang === "ar" ? order.retailerNameAr : order.retailerNameEn;
   const productName = lang === "ar" ? order.productNameAr : order.productNameEn;
+
+  // Derived at render, never stored — the chip follows whatever the record says.
+  const rState = returnState(order, today);
+  const left = daysLeft(order, today);
 
   return (
     <li className="rounded-2xl border bg-card p-4">
@@ -153,9 +183,58 @@ function OrderCard({
             {formatDate(order.date, lang)}
             {order.orderNumber ? ` · #${order.orderNumber}` : ""}
           </p>
+          {/* Return window + tracking — user-entered values, derived states.
+              Chips follow the viaNara chip language (rounded-full px-2 py-0.5
+              text-[10px] font-medium). */}
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {rState === "open" && left !== null && (
+              <span className="rounded-full bg-forest/10 px-2 py-0.5 text-[10px] font-medium text-forest">
+                {t.daysLeft(left)}
+              </span>
+            )}
+            {rState === "lastday" && (
+              <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-medium text-destructive">
+                {t.returnLastDay}
+              </span>
+            )}
+            {rState === "closed" && (
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                {t.returnClosed}
+              </span>
+            )}
+            {order.trackingUrl !== "" && (
+              <a
+                href={order.trackingUrl}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className="inline-flex items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[10px] font-medium text-forest transition-colors hover:bg-sand/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Truck className="size-3" aria-hidden />
+                {t.trackParcel}
+              </a>
+            )}
+            {rState === "none" && order.trackingUrl === "" && (
+              <button
+                type="button"
+                onClick={openDetails}
+                className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:border-ink/30 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Plus className="size-3" aria-hidden />
+                {t.addTracking}
+              </button>
+            )}
+          </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1">
           <span className="text-sm font-semibold">{formatPriceExact(order.total, lang)}</span>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t.orderDetails}
+            onClick={openDetails}
+          >
+            <Info className="size-4" aria-hidden />
+          </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="ghost" size="icon" className="text-destructive" aria-label={t.deleteOrder}>
@@ -184,6 +263,16 @@ function OrderCard({
         </div>
       </div>
       {order.note ? <p className="mt-2 text-xs text-muted-foreground">{order.note}</p> : null}
+      {/* Keyed per open session: the form inside always starts from the
+          order's current values — a cancelled edit never leaks. */}
+      <OrderDetailsDialog
+        key={detailsSession}
+        order={order}
+        open={detailsOpen}
+        onOpenChange={setDetailsOpen}
+        lang={lang}
+        t={t}
+      />
     </li>
   );
 }

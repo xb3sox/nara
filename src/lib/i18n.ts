@@ -67,7 +67,6 @@ const raw = {
     ordersStep1: "Buy from a verified retailer checkout page",
     ordersStep2: "Confirm with your receipt or order email",
     ordersStep3: "Track deliveries and return deadlines here",
-    ordersSoon: "Purchase tracking unlocks in a later phase.",
     // orders intake
     confirmOrder: "Confirm an order",
     confirmOrderSubmit: "Confirm order",
@@ -92,6 +91,26 @@ const raw = {
     deleteOrder: "Delete order",
     deleteOrderConfirm: "This order will be permanently removed from this device.",
     orderDeleted: "Order deleted",
+    // order tracking & returns (issue #36 — every value user-entered, derived states, on-device only)
+    daysLeft: (n: number) => (n === 1 ? "1 day left" : `${n} days left`),
+    returnLastDay: "Last day",
+    returnClosed: "Return closed",
+    addTracking: "Add tracking",
+    trackParcel: "Track parcel",
+    openReturns: (n: number) => (n === 1 ? "1 open return" : `${n} open returns`),
+    closingSoon: (n: number) => (n === 1 ? "1 closing soon (≤3 days)" : `${n} closing soon (≤3 days)`),
+    orderDetails: "Order details",
+    orderDetailsDesc:
+      "Add what the retailer sent you — a tracking link and the return deadline. It stays on this device.",
+    trackingUrl: "Tracking link",
+    trackingUrlPlaceholder: "https://… paste the retailer’s tracking link",
+    returnBy: "Return by",
+    quickPick: (n: number) => `+${n} days`,
+    leaveEmptyToClear: "Leave empty to remove.",
+    orderUpdated: "Order updated",
+    urlInvalid: "Enter a link starting with http:// or https://",
+    returnBeforeOrder: "The return deadline can’t be before the order date",
+    ordersOnDevice: "Order records live on this device — add tracking and return deadlines any time.",
     // handoff attribution ("Go to store" click log → order prefill + card display)
     recentVisits: "Recently visited via nara",
     recentVisitsHint: "Optional — link this order to a product you viewed on nara.",
@@ -247,7 +266,6 @@ const raw = {
     ordersStep1: "اشترِ من صفحة الدفع لدى متجر موثّق",
     ordersStep2: "أكّد الطلب بالإيصال أو البريد",
     ordersStep3: "تابع التوصيل ومواعيد الإرجاع هنا",
-    ordersSoon: "تتبع الطلبات يُفتتح في مرحلة قادمة.",
     // orders intake
     confirmOrder: "تأكيد طلب",
     confirmOrderSubmit: "تأكيد الطلب",
@@ -272,6 +290,41 @@ const raw = {
     deleteOrder: "حذف الطلب",
     deleteOrderConfirm: "سيُحذف هذا الطلب نهائيًا من هذا الجهاز.",
     orderDeleted: "تم حذف الطلب",
+    // order tracking & returns (issue #36 — كل قيمة يُدخلها المستخدم، والحالات مشتقة، على الجهاز فقط)
+    daysLeft: (n: number) =>
+      n === 1 ? "يوم واحد متبقٍ" : n === 2 ? "يومان متبقيان" : n >= 3 && n <= 10 ? `${n} أيام متبقية` : `${n} يومًا متبقيًا`,
+    returnLastDay: "آخر يوم",
+    returnClosed: "انتهى الإرجاع",
+    addTracking: "أضف التتبع",
+    trackParcel: "تتبع الشحنة",
+    openReturns: (n: number) =>
+      n === 1
+        ? "إرجاع واحد مفتوح"
+        : n === 2
+          ? "إرجاعان مفتوحان"
+          : n >= 3 && n <= 10
+            ? `${n} إرجاعات مفتوحة`
+            : `${n} إرجاعًا مفتوحًا`,
+    closingSoon: (n: number) =>
+      n === 1
+        ? "إرجاع واحد يقفل قريبًا (خلال 3 أيام)"
+        : n === 2
+          ? "إرجاعان يقفلان قريبًا (خلال 3 أيام)"
+          : n >= 3 && n <= 10
+            ? `${n} إرجاعات تقفل قريبًا (خلال 3 أيام)`
+            : `${n} إرجاعًا يقفل قريبًا (خلال 3 أيام)`,
+    orderDetails: "تفاصيل الطلب",
+    orderDetailsDesc: "أضف ما أرسله لك المتجر — رابط التتبع وموعد الإرجاع. يبقى على هذا الجهاز.",
+    trackingUrl: "رابط التتبع",
+    trackingUrlPlaceholder: "https://… الصق رابط التتبع من المتجر",
+    returnBy: "آخر يوم للإرجاع",
+    quickPick: (n: number) =>
+      n === 1 ? "+يوم واحد" : n === 2 ? "+يومان" : n >= 3 && n <= 10 ? `+${n} أيام` : `+${n} يومًا`,
+    leaveEmptyToClear: "اتركه فارغًا للإزالة.",
+    orderUpdated: "تم تحديث الطلب",
+    urlInvalid: "أدخل رابطًا يبدأ بـ http:// أو https://",
+    returnBeforeOrder: "لا يمكن أن يكون موعد الإرجاع قبل تاريخ الطلب",
+    ordersOnDevice: "سجلات الطلبات على هذا الجهاز — أضف التتبع ومواعيد الإرجاع في أي وقت.",
     // handoff attribution ("Go to store" click log → order prefill + card display)
     recentVisits: "زُرت مؤخرًا عبر نارة",
     recentVisitsHint: "اختياري — اربط هذا الطلب بمنتج تصفحته عبر نارة.",

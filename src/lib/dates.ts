@@ -13,10 +13,21 @@ export function todayIso() {
 
 /** Add calendar days to a date-only ISO string, keeping local-date semantics.
  *  setDate handles month/year rollover. */
-function addDaysIso(iso: string, days: number) {
+export function addDaysIso(iso: string, days: number) {
   const d = new Date(`${iso}T00:00:00`);
   d.setDate(d.getDate() + days);
   return toLocalIsoDate(d);
+}
+
+/** Whole calendar days from `from` to `until` (positive = until is ahead).
+ *  Pure local-date math: both sides parse at T00:00:00, so the difference is
+ *  exact whole days — never toISOString() (UTC is wrong after 21:00 Riyadh).
+ *  Rounded to guard against any DST-style ms drift (Riyadh has none, but the
+ *  guard costs nothing). */
+export function daysUntilIso(from: string, until: string): number {
+  const a = new Date(`${from}T00:00:00`).getTime();
+  const b = new Date(`${until}T00:00:00`).getTime();
+  return Math.round((b - a) / 86_400_000);
 }
 
 // "ar-SA-u-ca-gregory" is critical — plain ar-SA silently renders Hijri dates.
