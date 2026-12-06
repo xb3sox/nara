@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
-// Baseline security headers (#46). Deliberately NOT a CSP yet: Next.js needs
-// nonce/hash plumbing for its inline bootstrap scripts, and a broken CSP is
-// worse than none — filed as a follow-up instead of shipping a lax one that
-// only looks like protection.
+// Baseline security headers (#46). CSP is NOT here: it needs a per-request
+// nonce, so it is set by src/middleware.ts (nonce pattern — #57), where the
+// nonce is also forwarded to Next so bootstrap scripts are signed. The two
+// mechanisms merge on every response.
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   // Zero-PII posture: never leak the in-app URL (or query params) as a referrer.
