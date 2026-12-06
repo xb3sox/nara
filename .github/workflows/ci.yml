@@ -23,6 +23,13 @@ jobs:
       - name: Prisma client types
         run: bunx prisma generate
 
+      # Demo catalogue for the response-size guard (#47): the seed is committed
+      # data, so guard results are byte-deterministic. See docs/PERFORMANCE.md.
+      - name: Demo catalogue (response-size guard)
+        run: |
+          bunx prisma db push --skip-generate
+          bun run seed
+
       - name: Next.js route types
         run: bunx next typegen
 
