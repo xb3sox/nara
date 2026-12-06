@@ -1,18 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { toCard, toMatchProduct } from "@/lib/catalogue";
+import { parseProductsQuery } from "@/lib/api-params";
 
-// GET /api/products?q=&category=&sort=  → guest-friendly feed + search
-// GET /api/products?include=offers     → full catalogue with offers attached (request matching)
+// GET /api/products — two mutually exclusive modes (#46 hardened):
+//   browse:  ?q=&category=&sort=  ·  ?slugs=a,b,c  → guest feed / search / saved cards
+//   match:   ?include=offers      → full catalogue with offers + retailer names
+//
+// Validation contract (see src/lib/api-params.ts): bounded lengths, enum
+// checks, slug-shape checks → 400 { error: "invalid_param", param } /
+// 400 { error: "conflicting_params", param } for include=offers + any other
+// param. Well-formed-but-empty results are honest 200s. Server faults are a
+// stable 500 { error: "catalogue_unavailable" }. All DB access goes through
+// the Prisma query builder (parameterized; no raw SQL in this codebase).
+//
+// Zero-PII invariant: the Requests tab sends NO other params in match mode —
+// request data (category/brand/budget) must never appear in any URL;
+// matching is computed client-side (nothing about the user leaves the device).
 export async function GET(req: NextRequest) {
   try {
-    const sp = req.nextUrl.searchParams;
+    const parsed = parseProductsQuery(req.nextUrl.searchParams);
+    if (!parsed.ok) return NextResponse.json(parsed.error.body, { status: parsed.error.status });
 
     // Request-matching mode: the full public catalogue with offers + retailer names.
-    // The Requests tab sends NO other params — request data (category/brand/budget)
-    // must never appear in any URL; matching is computed client-side (zero PII off-device).
-    // q/category/sort are ignored in this mode: matching always scans the whole catalogue.
-    if (sp.get("include") === "offers") {
+    if (parsed.value.mode === "match") {
       const products = await db.product.findMany({
         include: { brand: true, offers: { include: { retailer: true } } },
       });
@@ -20,11 +31,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ products: withOffers, count: withOffers.length, demo: true });
     }
 
-    const q = (sp.get("q") ?? "").trim().toLowerCase();
-    const qRaw = (sp.get("q") ?? "").trim();
-    const category = sp.get("category") ?? "";
-    const sort = sp.get("sort") ?? "featured";
-    const slugs = sp.get("slugs")?.split(",").filter(Boolean) ?? [];
+    const { q, qRaw, category, sort, slugs } = parsed.value;
 
     const products = await db.product.findMany({
       where: {

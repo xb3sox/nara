@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ChevronRight, Info, PackageSearch, Plus, ReceiptText, Trash2, Truck } from "lucide-react";
+import { safeExternalUrl } from "@/lib/safe-url";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -241,17 +242,24 @@ function OrderCard({
                 {t.returnClosed}
               </span>
             )}
-            {order.trackingUrl !== "" && (
-              <a
-                href={order.trackingUrl}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                className="inline-flex min-h-6 items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[10px] font-medium text-forest transition-colors hover:bg-sand/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <Truck className="size-3" aria-hidden />
-                {t.trackParcel}
-              </a>
-            )}
+            {/* Render-time guard (#46): the stored tracking URL is user-entered
+                data — if it isn't a plain http(s) link, no anchor renders at all
+                (input-time validation already blocks this; this is defense-in-depth
+                against hand-edited or migrated storage). */}
+            {(() => {
+              const trackUrl = safeExternalUrl(order.trackingUrl);
+              return trackUrl ? (
+                <a
+                  href={trackUrl}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow"
+                  className="inline-flex min-h-6 items-center gap-1 rounded-full bg-sand px-2 py-0.5 text-[10px] font-medium text-forest transition-colors hover:bg-sand/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Truck className="size-3" aria-hidden />
+                  {t.trackParcel}
+                </a>
+              ) : null;
+            })()}
             {rState === "none" && order.trackingUrl === "" && (
               <button
                 type="button"
