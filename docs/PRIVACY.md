@@ -113,9 +113,16 @@ sides:
    SLA, monitoring, or incident process exists.
 2. **No accounts** → rights (export/erasure) are per-device only; clearing
    browser storage or using another device is a clean slate by design.
-3. **No CSP yet.** Content-Security-Policy requires nonce/hash plumbing
-   through Next.js's inline bootstrap; shipping a lax CSP that only *looks*
-   like protection would be dishonest. Filed as a follow-up.
+3. **CSP: shipped enforcing, style caveat.** A nonce-based
+   Content-Security-Policy is live on every response (#57,
+   `src/middleware.ts` + `src/lib/csp.ts`, CI-pinned by
+   `src/lib/csp.test.ts`): `default-src 'self'`, `script-src 'self'
+   'nonce-…' 'strict-dynamic'` (no `unsafe-inline`; `unsafe-eval` dev-only
+   for HMR), `connect-src 'self'` (the zero-PII outbound posture, now
+   browser-enforced), `frame-ancestors 'none'`, `object-src 'none'`,
+   `base-uri`/`form-action 'self'`. Honest caveat: `style-src` keeps
+   `'unsafe-inline'` — React hydration sets inline `style` attributes, and
+   scripts (the dangerous vector) are the strictly-nonce'd surface.
 4. **Dependency advisories (residual, triaged).** `deepmerge-ts <8` and
    `effect ≤3.22.0` appear under `prisma › @prisma/config` — CLI/build-time
    tooling only, not reachable from any runtime request path; both resolve
