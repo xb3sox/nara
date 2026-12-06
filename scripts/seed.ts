@@ -29,7 +29,7 @@ async function main() {
   type P = {
     slug: string; brand: string; category: string; image: string;
     nameEn: string; nameAr: string; descEn: string; descAr: string; tags: string;
-    offers: { retailer: string; price: number; inStock?: boolean; shipping?: string; url: string }[];
+    offers: { retailer: string; price: number; inStock?: boolean; shipping?: string; url: string; commission?: number }[];
   };
 
   const products: P[] = [
@@ -40,8 +40,8 @@ async function main() {
       descAr: "عباية كريب انسيابية بأكمام مشطوفة بالساتان. مقاسها مضبوط؛ اختر مقاسًا أكبر لانسيابية أوسع.",
       tags: "abaya,modest,black,evening",
       offers: [
-        { retailer: "namshi", price: 429, shipping: "Free", url: "https://www.namshi.com" },
-        { retailer: "ounass", price: 459, shipping: "Free", url: "https://www.ounass.com" },
+        { retailer: "namshi", price: 429, shipping: "Free", url: "https://www.namshi.com", commission: 0.05 },
+        { retailer: "ounass", price: 459, shipping: "Free", url: "https://www.ounass.com", commission: 0.07 },
       ],
     },
     {
@@ -51,8 +51,8 @@ async function main() {
       descAr: "بليزر عاجي بخامة صوف مخصص بكتف ناعم. قصّة واسعة — مقاسه مضبوط.",
       tags: "blazer,workwear,cream,tailored",
       offers: [
-        { retailer: "ounass", price: 899, shipping: "Free", url: "https://www.ounass.com" },
-        { retailer: "namshi", price: 849, inStock: false, shipping: "Free", url: "https://www.namshi.com" },
+        { retailer: "ounass", price: 899, shipping: "Free", url: "https://www.ounass.com", commission: 0.07 },
+        { retailer: "namshi", price: 849, inStock: false, shipping: "Free", url: "https://www.namshi.com", commission: 0.05 },
       ],
     },
     {
@@ -63,7 +63,7 @@ async function main() {
       tags: "sneakers,white,leather,everyday",
       offers: [
         { retailer: "namshi", price: 389, shipping: "Free", url: "https://www.namshi.com" },
-        { retailer: "centrepoint", price: 359, shipping: "15 SAR", url: "https://www.centpoint.com.sa" },
+        { retailer: "centrepoint", price: 359, shipping: "15 SAR", url: "https://www.centpoint.com.sa", commission: 0.04 },
       ],
     },
     {
@@ -154,6 +154,9 @@ async function main() {
           create: p.offers.map((o) => ({
             retailerId: R[o.retailer], price: o.price, inStock: o.inStock ?? true,
             shipping: o.shipping ?? "", url: o.url, currency: "SAR",
+            // Mixed affiliate demo (#63): undefined → NULL = no affiliate
+            // relationship (absence is honest, never a fabricated rate).
+            commission: o.commission ?? null,
           })),
         },
       },

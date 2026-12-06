@@ -258,6 +258,17 @@ function SheetBody({
                           {t.bestOffer.split(" ")[0]}
                         </Badge>
                       )}
+                      {/* #63 — per-offer affiliate disclosure: data-driven
+                          (offer.isAffiliate), affiliate offers only. The
+                          rate itself never leaves the server. */}
+                      {o.isAffiliate && (
+                        <span
+                          title={t.affiliate}
+                          className="rounded-full bg-muted px-1.5 py-px text-[10px] font-medium text-ink/70"
+                        >
+                          {t.affiliateOffer}
+                        </span>
+                      )}
                     </div>
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       {o.inStock ? t.inStock : t.outOfStock}
@@ -311,8 +322,12 @@ function SheetBody({
               );
             })}
           </ul>
+          {/* Disclosure (#63): demo note always; affiliate sentence only when
+              at least one offer in this view actually carries an affiliate
+              relationship — data-driven, never a blanket claim. */}
           <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-            {t.demoNote} {t.affiliate}
+            {t.demoNote}
+            {p.offers.some((o) => o.isAffiliate) && <> {t.affiliate}</>}
           </p>
         </section>
 

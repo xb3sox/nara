@@ -24,6 +24,7 @@ function offer(o: Partial<OfferView> & { price: number }): OfferView {
     shipping: "Free",
     url: "https://example.com",
     verifiedAt: VERIFIED_AT,
+    isAffiliate: false, // commission-blind by default (#63); tests override when relevant
     ...o,
   };
 }

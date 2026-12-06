@@ -57,6 +57,11 @@ model Offer {
   url        String   @default("")
   verifiedAt DateTime @default(now())
   updatedAt  DateTime @updatedAt
+  // Commercial (#63): affiliate rate for this offer — NULL = no affiliate
+  // relationship. Server-side commercial fact: NEVER serialized to the
+  // client (only the derived `isAffiliate` is exposed); never an input to
+  // ranking, matching or best-offer selection (ADR-007, guarded by tests).
+  commission Float?
 }
 
 // Autonomous shopping (Phase 05) — persisted now, used later.

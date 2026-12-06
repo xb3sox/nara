@@ -157,9 +157,12 @@ function MatchList({
             <MatchRow key={m.product.slug} match={m} lang={lang} t={t} onOpen={onOpen} />
           ))}
         </ul>
-        {/* Disclosure footer — verbatim product-sheet pattern (demo + affiliate). */}
+        {/* Disclosure footer — verbatim product-sheet pattern (#63):
+            demo always; affiliate sentence only if a visible best offer is
+            actually affiliate (data-driven, never a blanket claim). */}
         <p className="text-[11px] leading-relaxed text-muted-foreground">
-          {t.demoNote} {t.affiliate}
+          {t.demoNote}
+          {matches.some((m) => m.bestOffer.isAffiliate) && <> {t.affiliate}</>}
         </p>
       </CollapsibleContent>
     </Collapsible>
@@ -210,6 +213,15 @@ function MatchRow({
               exposed to AT (a11y #45, WCAG 4.1.2). */}
           {bestOffer.retailer.verified && (
             <ShieldCheck className="size-3.5 shrink-0 text-forest" role="img" aria-label={t.verified} />
+          )}
+          {/* #63 — per-offer affiliate chip, same pattern as the product sheet. */}
+          {bestOffer.isAffiliate && (
+            <span
+              title={t.affiliate}
+              className="rounded-full bg-muted px-1.5 py-px text-[10px] font-medium text-ink/70"
+            >
+              {t.affiliateOffer}
+            </span>
           )}
           {/* ink/70 on muted = 5.8:1 (a11y #45) — muted-foreground on muted
               measured 4.49:1, just under the 4.5:1 AA threshold. */}
