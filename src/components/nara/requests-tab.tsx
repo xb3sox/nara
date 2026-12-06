@@ -10,6 +10,7 @@ import {
   Play,
   Plus,
   SearchCheck,
+  Share2,
   Trash2,
 } from "lucide-react";
 import {
@@ -30,6 +31,7 @@ import { categories, type Dict, type Lang } from "@/lib/i18n";
 import { formatDate, todayIso } from "@/lib/dates";
 import { formatPriceExact, isRequestExpired, useNara, type Request } from "@/lib/store";
 import type { RequestMatch } from "@/lib/matching";
+import { buildShareText } from "@/lib/share";
 import { cn } from "@/lib/utils";
 import { RequestFormDialog } from "./request-form-dialog";
 import { RequestMatches } from "./request-matches";
@@ -166,6 +168,7 @@ function RequestCard({
 }) {
   const toggleRequestStatus = useNara((s) => s.toggleRequestStatus);
   const deleteRequest = useNara((s) => s.deleteRequest);
+  const shareRequest = useNara((s) => s.shareRequest);
   const { toast } = useToast();
 
   // Expiry is derived on-device truth — never a stored status.
@@ -199,6 +202,28 @@ function RequestCard({
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          {/* #64 — reverse-shopping pilot: copy the sanitized bilingual share
+              text. Always available (title is the required minimum); matches
+              are appended only when they exist — never fabricated. Counting
+              is gated by the learning toggle inside the store action. */}
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t.shareRequest}
+            onClick={async () => {
+              shareRequest(request.id);
+              try {
+                await navigator.clipboard.writeText(buildShareText(request, matches, lang));
+                toast({ description: t.shareRequestToast });
+              } catch {
+                // Clipboard denied (e.g. non-secure context) — the count was
+                // still recorded, but copying failed: honest failure toast.
+                toast({ description: t.copyFailed });
+              }
+            }}
+          >
+            <Share2 className="size-4" aria-hidden />
+          </Button>
           {/* Pause/resume is hidden once expired — the store toggle is a no-op there anyway. */}
           {!expired && (
             <Button

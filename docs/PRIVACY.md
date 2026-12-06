@@ -9,7 +9,7 @@
 ## TL;DR
 
 - **No accounts.** There is no sign-up, login, or identifier of any kind — no name, email, phone, device ID, or advertising ID is ever collected.
-- **Everything personal stays on your device.** Saved products, shopping requests, orders, learning signals, and store-handoff facts live in one browser `localStorage` key (`nara-store`, schema v4) and nowhere else.
+- **Everything personal stays on your device.** Saved products, shopping requests, orders, learning signals, and store-handoff facts live in one browser `localStorage` key (`nara-store`, schema v5) and nowhere else.
 - **The only network calls are catalogue GETs.** Browsing, search, request matching, and retailer lists read public demo-catalogue data. Nothing about you — no request text, no order facts, no signals — is ever sent to a server.
 - **You can export or delete everything, any time.** You-tab → *Export data* (JSON copy) and *Delete all* (complete erasure).
 
@@ -24,7 +24,7 @@ IndexedDB, no service worker, no server-side session.
 | `lang` | UI language choice (`en` / `ar`) | `"ar"` | No | Until changed or *Delete all* |
 | `learning` | Shopping-memory toggle (on/off) | `true` | No | Until changed or *Delete all* |
 | `saved` | Saved product slugs | `["abaya-black"]` | No | Until unsaved or *Delete all* |
-| `requests` | Free-text shopping requests: text + optional category/brand/budget + seen-match slugs | `{ text: "gift for mom", budget: 300 }` | **Never** — matching is computed client-side against the cached catalogue | ≤ 30 days TTL, delete-only |
+| `requests` | Free-text shopping requests: text + optional category/brand/budget + seen-match slugs + share count (#64) | `{ text: "gift for mom", budget: 300 }` | **Never** — matching is computed client-side against the cached catalogue; the shareable text carries requirements + public offer links ONLY (no id, no timestamps — test-enforced) | ≤ 30 days TTL, delete-only |
 | `orders` | Purchase records you choose to log: product + retailer + price + optional tracking URL / return date / note | `{ retailer: "namshi", price: 289 }` | No | Until deleted or *Delete all* |
 | `handoffs` | "Go to store" click facts (product + retailer + timestamp) for order-intake suggestions | `{ productSlug: "dress-olive" }` | No | 7-day TTL, capped list |
 | `signals` | Shopping-memory signals (like / dislike / correction / purchase) | `{ kind: "like", productId }` | No | Until *Delete all*; **use** for ranking is gated by the learning toggle |
