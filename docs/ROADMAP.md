@@ -40,7 +40,7 @@ Feature-flagged placeholder live. Needs: commercial provider benchmark, privacy 
 
 ## Phase 08 — Commercial expansion 🚧
 - [x] M1: Merchant offer commercial primitives — nullable `Offer.commission` (NULL = no affiliate), `isAffiliate`-only serialization (rate never leaves the server), per-offer EN/AR affiliate disclosure (data-driven, blanket disclaimer retired), commission-independence guard (ADR-007, 7 tests) — #63, PR #66
-- [ ] M2: Reverse shopping pilot — sanitized shareable request — #64
+- [x] M2: Reverse shopping pilot — sanitized shareable request — bilingual (EN/AR) zero-PII share text (requirements + ≤3 best offers, no ids/timestamps, 8 tests), store v5 `shareCount` (learning-gated), Share2 card action — #64, PR #68
 - [ ] M3: Merchant tools — offer-submission API contract + honest deferral ADR — #65
 
 ## Phase 09 — Hardening & launch 🚧
