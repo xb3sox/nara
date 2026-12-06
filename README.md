@@ -31,7 +31,7 @@ bun scripts/seed.ts  # reseed demo catalogue
 ```
 
 ## Docs
-- [PRD](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [Roadmap](docs/ROADMAP.md) · [AGENTS](docs/AGENTS.md) · [Privacy](docs/PRIVACY.md) · [Performance budgets](docs/PERFORMANCE.md) · [Runbook](docs/RUNBOOK.md)
+- [PRD](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN.md) · [Roadmap](docs/ROADMAP.md) · [AGENTS](docs/AGENTS.md) · [Privacy](docs/PRIVACY.md) · [Performance budgets](docs/PERFORMANCE.md) · [Runbook](docs/RUNBOOK.md) · [Merchant API (contract-only)](docs/MERCHANT-API.md)
 
 ## Principles
 1. Never fabricate stock, prices, reviews, delivery or fit predictions.
