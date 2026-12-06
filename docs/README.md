@@ -21,7 +21,7 @@ bun run db:push    # prisma db push
 ```
 
 ## Docs
-- [PRD](PRD.md) · [Architecture](ARCHITECTURE.md) · [Design](DESIGN.md) · [Roadmap](ROADMAP.md) · [AGENTS](AGENTS.md) · [Privacy](PRIVACY.md) · [Performance budgets](PERFORMANCE.md) · [Runbook](RUNBOOK.md)
+- [PRD](PRD.md) · [Architecture](ARCHITECTURE.md) · [Design](DESIGN.md) · [Roadmap](ROADMAP.md) · [AGENTS](AGENTS.md) · [Privacy](PRIVACY.md) · [Performance budgets](PERFORMANCE.md) · [Runbook](RUNBOOK.md) · [Merchant API (contract-only)](MERCHANT-API.md)
 
 ## Principles
 1. Never fabricate stock, prices, reviews, delivery or fit predictions.
