@@ -127,6 +127,11 @@ export type Request = {
    *  seen matches never re-trigger "new". Bounded by catalogue size; dies with
    *  the request (30-day, delete-only). On-device only, like the rest of Request. */
   seenSlugs: string[];
+  /** How many times the guest shared this request (#64 reverse-shopping
+   *  pilot). On-device ONLY — never serialized into the share text (share.ts
+   * reads requirement fields exclusively). Counted while the learning toggle
+   * is on (signal-collection gate); ranking use deliberately deferred. */
+  shareCount: number;
 };
 
 export const REQUEST_TTL_DAYS = 30;
@@ -162,9 +167,10 @@ type NaraState = {
   setOrderOutcome: (id: string, input: OrderOutcomeInput) => void; // outcome answer — records ungated; purchase-signal propagation gated (issue #37)
   deleteOrder: (id: string) => void;
   logHandoff: (h: Omit<Handoff, "id" | "at">) => void;
-  addRequest: (r: Omit<Request, "id" | "createdAt" | "expiresAt" | "status" | "seenSlugs">) => void;
+  addRequest: (r: Omit<Request, "id" | "createdAt" | "expiresAt" | "status" | "seenSlugs" | "shareCount">) => void;
   toggleRequestStatus: (id: string) => void; // active ⇄ paused; no-op on an expired request
   deleteRequest: (id: string) => void;
+  shareRequest: (id: string) => void; // #64 — increments shareCount; counting gated by the learning toggle (on-device only)
   markMatchesSeen: (requestId: string, slugs: string[]) => void; // union-add seen slugs (no-op-safe)
   setPreference: (productId: string, kind: "like" | "dislike" | null) => void;
   preferenceFor: (productId: string) => "like" | "dislike" | null;
@@ -299,6 +305,7 @@ export const useNara = create<NaraState>()(
               expiresAt: requestExpiryIso(now),
               status: "active",
               seenSlugs: [],
+              shareCount: 0,
             },
             ...s.requests,
           ],
@@ -315,6 +322,17 @@ export const useNara = create<NaraState>()(
           }),
         })),
       deleteRequest: (id) => set((s) => ({ requests: s.requests.filter((r) => r.id !== id) })),
+      // #64 — count a share (on-device only). Counting is gated by the learning
+      // toggle — same signal-collection gate as every other learning signal;
+      // the share itself always works regardless. Ranking use is deliberately
+      // deferred (honest: collected, not yet acted upon).
+      shareRequest: (id) =>
+        set((s) => {
+          if (!s.learning) return s; // gate: don't even count while learning is off
+          return {
+            requests: s.requests.map((r) => (r.id === id ? { ...r, shareCount: r.shareCount + 1 } : r)),
+          };
+        }),
       // Mark matched products as seen (match section expanded). Union-add only —
       // a slug stays seen for the request's life. Same-state early-return keeps
       // repeated calls free (the MatchList effect fires on every render while
@@ -366,7 +384,7 @@ export const useNara = create<NaraState>()(
     }),
     {
       name: "nara-store",
-      version: 4,
+      version: 5,
       // v0 (M1/M2) requests lack `seenSlugs`. The migration is additive-only:
       // seenSlugs: [] is the honest default — it never claims a match was seen
       // (M2 didn't track it), so pre-M3 matches re-surface as "new" exactly
@@ -414,6 +432,14 @@ export const useNara = create<NaraState>()(
             fit: o.fit ?? null,
             outcomeNote: o.outcomeNote ?? "",
             outcomeAt: o.outcomeAt ?? null,
+          }));
+        }
+        // v4 requests lack `shareCount` (issue #64). Additive with an honest
+        // default: 0 — a request that was never shared claims no shares.
+        if (version < 5) {
+          s.requests = (Array.isArray(s.requests) ? s.requests : []).map((r) => ({
+            ...r,
+            shareCount: r.shareCount ?? 0,
           }));
         }
         return s as NaraState;

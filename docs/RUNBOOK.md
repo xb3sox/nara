@@ -31,7 +31,7 @@ request with 1 seen match, 2026-12-06): **396 bytes** — against a ~5 MB
 
 ## 2. Migration chain — the additive-only invariant
 
-`nara-store` is at schema **v4**. Every migration in `store.ts`'s `migrate()`
+`nara-store` is at schema **v5**. Every migration in `store.ts`'s `migrate()`
 follows one law: **additive-only, honest defaults, never rewrite history.**
 
 | From → To | What was missing | Honest default |
@@ -40,6 +40,7 @@ follows one law: **additive-only, honest defaults, never rewrite history.**
 | v1 → v2 | orders lacked product linkage (`productSlug`/`productNameEn`/`productNameAr`/`source`); no `handoffs` | unlinked `manual` order, empty handoffs — never retro-attributed |
 | v2 → v3 | orders lacked `trackingUrl`/`returnBy` | `""` — a deadline never received never appears |
 | v3 → v4 | orders lacked feedback (`outcome`/`fit`/`outcomeNote`/`outcomeAt`) | `null`/`""` — an answer never given is never fabricated |
+| v4 → v5 | requests lacked `shareCount` (#64) | `0` — a request never shared claims no shares |
 
 **Why rollback is never needed (the invariant):**
 
@@ -69,7 +70,7 @@ The payload is the entire persisted state plus a timestamp:
 
 Note: the export is the **state fields only** — it is *not* the raw
 `localStorage` value (which additionally wraps them in `{ "state": …,
-"version": 4 }`). The restore procedure below does that transformation.
+"version": 5 }`). The restore procedure below does that transformation.
 Exported files are portable across browsers and devices.
 
 ## 4. Restore — from an export file
@@ -79,10 +80,10 @@ Device DevTools (or any `localStorage` editor):
 1. Open the app once (so the store key exists), open DevTools → Application →
    Local Storage → the app origin.
 2. Build the persist value from the export: everything except `exportedAt`
-   goes under `state`, and `version` is `4` (the export's schema version —
+   goes under `state`, and `version` is `5` (the export's schema version —
    if you're restoring a very old export, `migrate()` runs on load, exactly
    as if the old data had always been there; see §2).
-3. `localStorage.setItem("nara-store", JSON.stringify({ state: { lang, learning, saved, orders, handoffs, requests, signals }, version: 4 }))`
+3. `localStorage.setItem("nara-store", JSON.stringify({ state: { lang, learning, saved, orders, handoffs, requests, signals }, version: 5 }))`
 4. Reload the app.
 
 **Dry-run verified 2026-12-06** (headless Chromium, EN + AR):

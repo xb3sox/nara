@@ -60,6 +60,7 @@ function request(r: Partial<Request> = {}): Request {
     createdAt: "2025-06-01T00:00:00.000Z",
     expiresAt: "2025-07-01",
     seenSlugs: [],
+    shareCount: 0, // #64 — on-device share counter; matching never reads it
     ...r,
   };
 }
