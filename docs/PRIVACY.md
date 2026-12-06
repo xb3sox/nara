@@ -94,7 +94,7 @@ sides:
 | PDPL principle | How nara addresses it | Honest note |
 |---|---|---|
 | Lawful basis / consent | No personal data is collected or transmitted; the learning toggle acts as a consent-style control for the only behavioral processing (on-device ranking) | Toggle stops *use* of signals; stored signals are erased by *Delete all* (or remain inert on-device) |
-| Transparency / notice | This document + in-app disclosures (demo-catalogue banner, affiliate disclosure beside handoff CTAs) | In-app summary is short; this doc is the full record |
+| Transparency / notice | This document + in-app disclosures (demo-catalogue banner, per-offer affiliate disclosure beside handoff CTAs — data-driven since #63: only offers that actually carry an affiliate relationship are labelled, and the commission rate itself never leaves the server (ADR-007)) | In-app summary is short; this doc is the full record |
 | Data minimization | No identifiers, contact data, location, or analytics exist in the data model at all | — |
 | Purpose limitation | Every stored item serves a visible feature (matching, order memory, ranking); nothing is collected "just in case" | — |
 | Access / obtain a copy | *Export data* (You tab) produces a complete JSON copy of `nara-store` | Export is manual, not self-service API (no server holds the data to serve it from) |

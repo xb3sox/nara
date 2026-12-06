@@ -38,6 +38,7 @@ const raw = {
     tryOn: "Try on me",
     tryOnSoon: "Virtual try-on is coming after privacy & quality validation",
     affiliate: "nara may earn a commission from eligible purchases. Ranking is never affected.",
+    affiliateOffer: "Affiliate", // per-offer chip (#63) — data-driven, affiliate offers only
     demoNote: "Demo data — not live retailer inventory.",
     verified: "Verified",
     // shared-product deep link (issue #27)
@@ -259,6 +260,7 @@ const raw = {
     tryOn: "جرّبه عليّ",
     tryOnSoon: "القياس الافتراضي قادم بعد التحقق من الخصوصية والجودة",
     affiliate: "قد تحصل نارة على عمولة من المشتريات المؤهلة. الترتيب لا يتأثر بذلك أبدًا.",
+    affiliateOffer: "عمولة", // شارة لكل عرض (#63) — من البيانات، عروض العمولة فقط
     demoNote: "بيانات تجريبية — ليست مخزونًا حقيقيًا للمتاجر.",
     verified: "موثّق",
     // shared-product deep link (issue #27)

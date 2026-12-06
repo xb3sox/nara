@@ -9,6 +9,11 @@ export type OfferView = {
   shipping: string;
   url: string;
   verifiedAt: string; // ISO — freshness display (live/stale), never a match constraint
+  // #63 — derived affiliate flag ONLY. The commission rate itself is a
+  // server-side commercial fact and must never reach the client (leak-guarded
+  // by src/lib/commission-independence.test.ts). Never an input to ranking,
+  // matching or best-offer selection (ADR-007).
+  isAffiliate: boolean;
 };
 
 export type RetailerView = { slug: string; nameEn: string; nameAr: string; verified: boolean };
@@ -83,6 +88,7 @@ function toOfferViews(offers: Prisma.OfferGetPayload<{ include: { retailer: true
       shipping: o.shipping,
       url: o.url,
       verifiedAt: o.verifiedAt.toISOString(),
+      isAffiliate: o.commission != null, // the ONLY commission-derived bit that leaves the server
     }));
 }
 
