@@ -54,3 +54,6 @@ server.log
 /skills/
 # local runtime data (sqlite dev db)
 /db/
+
+# GitHub device-flow token (never commit — restore via .zscripts/gh-auth.py)
+.zscripts/.gh-token
