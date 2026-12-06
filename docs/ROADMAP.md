@@ -38,8 +38,10 @@ Purchase records, attribution, tracking links, return deadlines, feedback (Order
 ## Phase 07 — Virtual try-on 🏳
 Feature-flagged placeholder live. Needs: commercial provider benchmark, privacy review, quota/cost caps, consent flow, quality gate.
 
-## Phase 08 — Commercial expansion ⏳
-Merchant offers, reverse shopping pilot, merchant tools.
+## Phase 08 — Commercial expansion 🚧
+- [x] M1: Merchant offer commercial primitives — nullable `Offer.commission` (NULL = no affiliate), `isAffiliate`-only serialization (rate never leaves the server), per-offer EN/AR affiliate disclosure (data-driven, blanket disclaimer retired), commission-independence guard (ADR-007, 7 tests) — #63, PR #66
+- [ ] M2: Reverse shopping pilot — sanitized shareable request — #64
+- [ ] M3: Merchant tools — offer-submission API contract + honest deferral ADR — #65
 
 ## Phase 09 — Hardening & launch 🚧
 
