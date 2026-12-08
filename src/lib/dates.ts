@@ -1,4 +1,5 @@
 import type { Lang } from "@/lib/i18n";
+import { dateLocaleTag } from "@/lib/numerals";
 
 /** Format a Date as a LOCAL date-only ISO string (YYYY-MM-DD).
  *  Never toISOString() — it's UTC and wrong after 21:00 Riyadh. */
@@ -30,10 +31,11 @@ export function daysUntilIso(from: string, until: string): number {
   return Math.round((b - a) / 86_400_000);
 }
 
-// "ar-SA-u-ca-gregory" is critical — plain ar-SA silently renders Hijri dates.
+// #29 — dateLocaleTag carries BOTH guards: -u-nu-latn (Western digits, shared
+// numerals policy) and -u-ca-gregory (plain ar-SA silently renders Hijri dates).
 export function formatDate(iso: string, lang: Lang) {
   const d = new Date(`${iso}T00:00:00`);
-  return new Intl.DateTimeFormat(lang === "ar" ? "ar-SA-u-ca-gregory" : "en-US", {
+  return new Intl.DateTimeFormat(dateLocaleTag(lang), {
     year: "numeric",
     month: "short",
     day: "numeric",

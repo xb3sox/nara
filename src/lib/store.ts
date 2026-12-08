@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { todayIso, toLocalIsoDate } from "@/lib/dates";
 import type { Lang } from "@/lib/i18n";
+import { localeTag } from "@/lib/numerals";
 
 /** How an order record reached intake: typed in directly, or prefilled from a
  *  "Go to store" handoff tapped in nara first. Equal first-class paths —
@@ -457,15 +458,17 @@ export const useNara = create<NaraState>()(
   )
 );
 
+// #29 — localeTag enforces the numerals policy (Western digits in AR too).
+// Never a bare "ar-SA" here: it silently emits Arabic-Indic digits (٣٥٠).
 export function formatPrice(value: number, lang: Lang) {
-  const n = new Intl.NumberFormat(lang === "ar" ? "ar-SA" : "en-US", {
+  const n = new Intl.NumberFormat(localeTag(lang), {
     maximumFractionDigits: 0,
   }).format(value);
   return lang === "ar" ? `${n} ر.س` : `SAR ${n}`;
 }
 
 export function formatPriceExact(value: number, lang: Lang) {
-  const n = new Intl.NumberFormat(lang === "ar" ? "ar-SA" : "en-US", {
+  const n = new Intl.NumberFormat(localeTag(lang), {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(value);
