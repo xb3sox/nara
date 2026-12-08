@@ -33,7 +33,7 @@ Product card (image, brand, name, "from" price, offer count, heart), offer row (
 ## Interaction rules
 - 44px touch targets; heart = 36px visual on 36px hit area within card corner.
 - Loading: skeletons matching final layout; errors: message + Retry button.
-- Arabic RTL: `dir="rtl"` on `<html>` + logical properties (`ps-`, `pe-`, `start-`, `end-`); numbers stay Western Arabic numerals via Intl.
+- Arabic RTL: `dir="rtl"` on `<html>` + logical properties (`ps-`, `pe-`, `start-`, `end-`); numbers stay Western Arabic numerals via Intl (`ar-SA-u-nu-latn` — see `src/lib/numerals.ts`, the single source of the numerals policy).
 
 ## Imagery
 Editorial fashion photography style (ivory studio, soft light). All demo product images AI-generated and clearly labelled "Demo catalogue".

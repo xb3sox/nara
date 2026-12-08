@@ -1,5 +1,8 @@
 export type Lang = "en" | "ar";
 
+// #29 — numerals policy: AR count strings embed formatCount (Western digits)
+import { formatCount } from "@/lib/numerals";
+
 const raw = {
   en: {
     tagline: "Shopping that comes to you",
@@ -284,8 +287,9 @@ const raw = {
     saveCorrection: "حفظ التصحيح",
     correctionSaved: "تم حفظ التصحيح على هذا الجهاز",
     learningOff: "التعلّم معطّل — لن يُسجَّل أي تقييم.",
+    // #29 — counts embed formatCount (Western digits) per the numerals policy
     signalsCount: (n: number) =>
-      n === 1 ? "إشارة تقييم واحدة" : n === 2 ? "إشارتا تقييم" : n >= 3 && n <= 10 ? `${n} إشارات تقييم` : `${n} إشارة تقييم`,
+      n === 1 ? "إشارة تقييم واحدة" : n === 2 ? "إشارتا تقييم" : n >= 3 && n <= 10 ? `${formatCount(n, "ar")} إشارات تقييم` : `${formatCount(n, "ar")} إشارة تقييم`,
     savedEmpty: "لا محفوظات بعد",
     savedEmptyHint: "اضغط القلب على أي منتج ليبقى هنا.",
     ordersEmpty: "لا طلبات بعد",
@@ -298,7 +302,7 @@ const raw = {
     confirmOrderSubmit: "تأكيد الطلب",
     confirmOrderDesc: "سجّل عملية شراء أتممتها. تبقى على هذا الجهاز.",
     ordersEmptyHint: "اشتريت شيئًا ما؟ أكّده هنا لبناء سجل طلباتك.",
-    ordersCount: (n: number) => (n === 1 ? "طلب واحد" : n === 2 ? "طلبان" : n >= 3 && n <= 10 ? `${n} طلبات` : `${n} طلبًا`),
+    ordersCount: (n: number) => (n === 1 ? "طلب واحد" : n === 2 ? "طلبان" : n >= 3 && n <= 10 ? `${formatCount(n, "ar")} طلبات` : `${formatCount(n, "ar")} طلبًا`),
     orderNumber: "رقم الطلب",
     orderNumberPlaceholder: "مثال: 100023456",
     orderDate: "تاريخ الطلب",
@@ -378,7 +382,7 @@ const raw = {
     requests: "دوّر لي",
     requestsEmpty: "لا طلبات بعد",
     requestsEmptyHint: "أخبر نارة بما تدوّر عليه ويبقى طلبك هنا على جهازك.",
-    requestsCount: (n: number) => (n === 1 ? "طلب واحد" : n === 2 ? "طلبان" : n >= 3 && n <= 10 ? `${n} طلبات` : `${n} طلبًا`),
+    requestsCount: (n: number) => (n === 1 ? "طلب واحد" : n === 2 ? "طلبان" : n >= 3 && n <= 10 ? `${formatCount(n, "ar")} طلبات` : `${formatCount(n, "ar")} طلبًا`),
     requestsSoon: "تفحص نارة كل طلب نشط في الكتالوج المشترك — على هذا الجهاز.",
     requestsHow: "كيف يعمل",
     requestsStep1: "صف ما تبحث عنه",
@@ -424,7 +428,7 @@ const raw = {
     requestDeleted: "تم حذف الطلب",
     // request matching (qualified matching vs the shared catalogue — on-device only)
     matchesCount: (n: number) =>
-      n === 1 ? "مطابقة واحدة" : n === 2 ? "مطابقتان" : n >= 3 && n <= 10 ? `${n} مطابقات` : `${n} مطابقة`,
+      n === 1 ? "مطابقة واحدة" : n === 2 ? "مطابقتان" : n >= 3 && n <= 10 ? `${formatCount(n, "ar")} مطابقات` : `${formatCount(n, "ar")} مطابقة`,
     matchesEmpty: "لا مطابقة بعد — نارة تواصل البحث.",
     matchesEmptyHint: "تشترط المطابقة عرضًا متوفرًا يحقق كل متطلباتك — الفئة والماركة والميزانية.",
     matchesChecking: "نفحص الكتالوج…",
@@ -438,16 +442,17 @@ const raw = {
     showMatches: "اعرض المطابقات",
     hideMatches: "إخفاء المطابقات",
     // unseen-match indicators — feminine agreement (مطابقة), dual + plural forms
+    // #29 — counts embed formatCount (Western digits) per the numerals policy
     newMatches: (n: number) =>
-      n === 1 ? "جديدة واحدة" : n === 2 ? "جديدتان" : `${n} جديدة`,
+      n === 1 ? "جديدة واحدة" : n === 2 ? "جديدتان" : `${formatCount(n, "ar")} جديدة`,
     newMatchesAnnouncement: (n: number) =>
       n === 1
         ? "مطابقة جديدة واحدة في طلباتك"
         : n === 2
           ? "مطابقتان جديدتان في طلباتك"
           : n >= 3 && n <= 10
-            ? `${n} مطابقات جديدة في طلباتك`
-            : `${n} مطابقة جديدة في طلباتك`,
+            ? `${formatCount(n, "ar")} مطابقات جديدة في طلباتك`
+            : `${formatCount(n, "ar")} مطابقة جديدة في طلباتك`,
     language: "اللغة",
     english: "English",
     arabic: "العربية",
@@ -466,7 +471,7 @@ const raw = {
     privacyTitle: "الخصوصية",
     privacyBody: "أنت تتصفح كزائر. تفضيلاتك ومحفوظاتك وذاكرتك على جهازك حتى إطلاق الحسابات.",
     savedCount: (n: number) =>
-      n === 1 ? "منتج محفوظ واحد" : n === 2 ? "منتجان محفوظان" : n >= 3 && n <= 10 ? `${n} منتجات محفوظة` : `${n} منتجًا محفوظًا`,
+      n === 1 ? "منتج محفوظ واحد" : n === 2 ? "منتجان محفوظان" : n >= 3 && n <= 10 ? `${formatCount(n, "ar")} منتجات محفوظة` : `${formatCount(n, "ar")} منتجًا محفوظًا`,
     footer: "نارة تكمل متاجرك المفضلة — المتاجر مسؤولة عن الدفع والتوصيل والإرجاع.",
     guest: "وضع الزائر",
     loading: "جارٍ التحميل…",
