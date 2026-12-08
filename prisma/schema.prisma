@@ -1,10 +1,13 @@
+// #58 — Prisma 7: the `prisma-client` generator (ESM, Rust-free client) with a
+// REQUIRED explicit output path. The datasource `url` moved to prisma.config.ts
+// (root-relative there). Generated code is gitignored (CI regenerates).
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "sqlite"
-  url      = "file:../db/custom.db"
 }
 
 // ---- NARA domains ----

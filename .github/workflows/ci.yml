@@ -27,7 +27,7 @@ jobs:
       # data, so guard results are byte-deterministic. See docs/PERFORMANCE.md.
       - name: Demo catalogue (response-size guard)
         run: |
-          bunx prisma db push --skip-generate
+          bunx prisma db push
           bun run seed
 
       - name: Next.js route types

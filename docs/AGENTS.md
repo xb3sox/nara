@@ -11,7 +11,7 @@
 ## Stack & conventions
 - Next.js 16 App Router, TS strict, single user route `/` (tabs are client state, not routes).
 - Tailwind 4 + shadcn/ui (`src/components/ui` = unmodified scaffold, don't hand-edit), nara components in `src/components/nara`.
-- Prisma (SQLite sandbox): schema in `prisma/schema.prisma`, db file `db/custom.db`. `bun run db:push` after edits; seed with `bun scripts/seed.ts`.
+- Prisma 7 (SQLite sandbox): schema in `prisma/schema.prisma` + `prisma.config.ts` (datasource URL), db file `db/custom.db`. Client generates to `src/generated/prisma` (gitignored; `postinstall` regenerates — import from `@/generated/prisma/client`, never `@prisma/client`). Runtime uses the libSQL driver adapter (better-sqlite3 does not load under Bun, #58). `bun run db:push` after edits; seed with `bun scripts/seed.ts`.
 - TanStack Query for server state; Zustand `persist` for guest state; dict-based i18n (`src/lib/i18n.ts` — add keys to BOTH en+ar).
 - Colors only via tokens (ink/ivory/sand/forest). No indigo/blue. No emojis in UI copy.
 - Sticky footer pattern: root `min-h-screen flex flex-col` + footer `mt-auto`. Bottom nav respects `env(safe-area-inset-bottom)`.

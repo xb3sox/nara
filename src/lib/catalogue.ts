@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client"; // #58 — Prisma 7 generates to src/generated (no more node_modules magic)
 
 export type OfferView = {
   retailer: { slug: string; nameEn: string; nameAr: string; verified: boolean };

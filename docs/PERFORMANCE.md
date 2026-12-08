@@ -72,9 +72,10 @@ is allowed — it's a visible diff against this document, which is where the
 budget conversation belongs.
 
 Self-provisioning: on a fresh clone (no `db/`), the guard runs
-`bunx prisma db push --skip-generate` + `bun scripts/seed.ts` before the first
-assertion — the same two commands as the documented regeneration procedure
-(`docs/RUNBOOK.md`). CI seeds explicitly before `bun test`.
+`bunx prisma db push` + `bun scripts/seed.ts` before the first assertion —
+the same two commands as the documented regeneration procedure
+(`docs/RUNBOOK.md`). CI seeds explicitly before `bun test`. (Prisma 7 removed
+the `--skip-generate` flag, #58.)
 
 ### 2. Dependency budget (`src/lib/dep-budget.test.ts`)
 

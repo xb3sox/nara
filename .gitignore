@@ -55,5 +55,8 @@ server.log
 # local runtime data (sqlite dev db)
 /db/
 
+# Prisma 7 generated client (#58) — CI/postinstall regenerates it
+/src/generated/
+
 # GitHub device-flow token (never commit — restore via .zscripts/gh-auth.py)
 .zscripts/.gh-token

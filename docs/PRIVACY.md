@@ -123,10 +123,12 @@ sides:
    `base-uri`/`form-action 'self'`. Honest caveat: `style-src` keeps
    `'unsafe-inline'` — React hydration sets inline `style` attributes, and
    scripts (the dangerous vector) are the strictly-nonce'd surface.
-4. **Dependency advisories (residual, triaged).** `deepmerge-ts <8` and
-   `effect ≤3.22.0` appear under `prisma › @prisma/config` — CLI/build-time
-   tooling only, not reachable from any runtime request path; both resolve
-   with the Prisma 7 major upgrade (filed as a follow-up; Dependabot active).
+4. **Dependency advisories — resolved (Prisma 7 upgrade, #58).** The two
+   residual CLI-time advisories under `prisma › @prisma/config`
+   (`deepmerge-ts <8`, `effect ≤3.22.0`) are closed: Prisma 7.10.1 ships
+   deepmerge-ts 8 itself, and the remaining `effect` pin (3.20.0 exact) is
+   overridden to the same-major patched 3.22.1 (GHSA-7589-6fvf-x4pw).
+   `bun audit` reports **0 findings**.
    `sharp` advisories were fixed in this milestone (0.34.3 → 0.35.6), and the
    unused `@hookform/resolvers` dependency (which pulled `effect` into the
    client tree) was removed.

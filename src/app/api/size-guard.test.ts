@@ -52,7 +52,9 @@ beforeAll(() => {
   console.warn("[size-guard] db/custom.db missing — provisioning (prisma db push + seed)…");
   const run = (cmd: string[]) =>
     Bun.spawnSync(cmd, { cwd: REPO_ROOT, stdout: "ignore", stderr: "pipe" });
-  const push = run(["bunx", "prisma", "db", "push", "--skip-generate"]);
+  // #58 — Prisma 7 removed the --skip-generate flag from db push (and db push
+  // no longer auto-generates anyway; the postinstall hook owns generation).
+  const push = run(["bunx", "prisma", "db", "push"]);
   if (push.exitCode !== 0) {
     throw new Error(
       `[size-guard] prisma db push failed:\n${push.stderr.toString().slice(0, 500)}`
