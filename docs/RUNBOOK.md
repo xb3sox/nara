@@ -101,8 +101,8 @@ The demo catalogue (seeded, `isDemo`-flagged — ADR-005) is deterministic:
 same seed, same bytes, everywhere. To rebuild from scratch on a fresh clone:
 
 ```bash
-bun install                 # deps
-bun run db:push             # create db/custom.db from prisma/schema.prisma
+bun install                 # deps + postinstall: prisma generate (src/generated, #58)
+bun run db:push             # create db/custom.db (schema + prisma.config.ts)
 bun run seed                # scripts/seed.ts — wipes + reseeds
 ```
 
@@ -120,9 +120,11 @@ regenerated catalogue, because the seed is the committed source of truth.
 
 ## 6. Where the database actually lives (env reality)
 
-- The SQLite path is **fixed in `prisma/schema.prisma`**:
-  `url = "file:../db/custom.db"` → resolves relative to `prisma/` →
-  **repo-root `db/custom.db`**. `db/` is gitignored.
+- The SQLite path is **fixed in `prisma.config.ts`** (#58 — Prisma 7 moved
+  the datasource URL out of the schema): `url: "file:./db/custom.db"` →
+  resolves relative to the project root → **repo-root `db/custom.db`**. The
+  runtime client passes the same URL to the libSQL driver adapter
+  (`src/lib/db.ts`). `db/` is gitignored.
 - **`DATABASE_URL` is not read anywhere** (schema doesn't use `env()`, no code
   reads it — verified by search 2026-12-06). `.env.example` documents this
   instead of shipping a pretend override that silently doesn't work.
