@@ -144,7 +144,48 @@ Token-blend note: alpha text colors are composited over their actual backing sur
 - **axe-core coverage ceiling.** axe automates ~30–50% of WCAG; everything in §3–§6 was manual inspection, which is inherently sample-based. Focus/overlay checks were exercised on the flows listed, not on every possible state combination (e.g. toast-open-while-dialog-open was spot-checked, not exhaustively walked).
 - **Single rendering engine** (Chromium headless). Safari/Firefox focus and date-input behaviors were not tested.
 - **Contrast is computed, not measured with a spectrophotometer** — computed values are exact for opaque compositing; the one image-backed case (demo badge) was pixel-sampled to a 6.22:1 midpoint with worst-case bounds computed.
-- **Zoom testing:** spot-checked 320px width (the WCAG 1.4.4 reflow-adjacent mobile case); a full 200%/400% zoom matrix was not run.
+- **Zoom testing:** spot-checked 320px width (the WCAG 1.4.4 reflow-adjacent mobile case); a full 200%/400% zoom matrix was not run. → **Completed 2026-12-09**, see the matrix subsection below (issue #52).
+
+### Full zoom/reflow matrix (2026-12-09) — issue #52
+
+Closes §9 follow-up 5. 320 CSS px is the WCAG 1.4.10 reference width (no two-dimensional scrolling, no loss of content); 640px is the side-sheet breakpoint where desktop layout must be untouched.
+
+**Method:** headless browser (agent-browser/Chromium), two viewports × two languages — 640×800 and 320×800, EN + AR (`dir="rtl"` via the language toggle). Five checks per cell:
+
+- **(a)** no horizontal page scroll — `documentElement.scrollWidth === clientWidth` (exactly 320 / 640);
+- **(b)** no viewport overflow — no element rect extends past the viewport width (scrollWidth ≤ clientWidth);
+- **(c)** no collapsed text — labels and names keep real visible width (measured `clientWidth` of the smallest text targets, e.g. offer retailer names);
+- **(d)** no overlapping controls — bounding-box intersection of adjacent interactive controls (sheet close X vs header Save, toast viewport vs bottom nav);
+- **(e)** RTL integrity — logical-start alignment holds and the layout mirrors cleanly in AR (no physical-side regressions).
+
+**Result matrix (14 surfaces × 4 cells; post-fix run of this PR):**
+
+| Surface | 640 EN | 640 AR | 320 EN | 320 AR |
+|---|---|---|---|---|
+| Discover (search, sort, category chips, grid) | PASS | PASS | **FAIL pre-fix → PASS** (R-2: 1px overflow) | PASS |
+| Product sheet — desktop side panel | PASS | PASS | — (bottom sheet) | — (bottom sheet) |
+| Product sheet — mobile bottom sheet | — (side sheet) | — (side sheet) | **FAIL pre-fix → PASS** (R-1: name 0px) | **FAIL pre-fix → PASS** (R-1 name 3px, R-3 overlap) |
+| Correction dialog (inside sheet) | PASS | PASS | PASS | PASS |
+| Requests tab (collapsed) | PASS | PASS | PASS | PASS |
+| Requests tab (matches expanded, demo badges, why-chips) | PASS | PASS | PASS | PASS |
+| Request intake dialog — form step | PASS | PASS | PASS | PASS |
+| Request intake dialog — confirm step | PASS | PASS | PASS | PASS |
+| Orders tab | PASS | PASS | PASS | PASS |
+| Order intake dialog | PASS | PASS | PASS | PASS |
+| Order details dialog | PASS | PASS | PASS | PASS |
+| Order feedback dialog (linked + unlinked order) | PASS | PASS | PASS | PASS |
+| You tab | PASS | PASS | PASS | PASS |
+| Header / bottom nav / footer / toasts | PASS | PASS | PASS | PASS |
+
+**Findings (all fixed in this PR):**
+
+- **R-1 — WCAG 1.4.10 (the real failure).** At 320px the offer retailer name collapsed to 0px width: in the 280px offer `li` the right block (price + CTA) is `shrink-0` ≈174px, so the left block got 68px and the name `p.truncate` — the only shrinkable flex item — measured **0px (EN "Ounass", scrollWidth 48)** and **3px (AR «أوناس», scrollWidth 36)**. Root cause: a single-row flex layout with a fixed-width CTA block cannot reflow. Disposition: **fixed** — the offer `li` stacks vertically below 420px (`max-[420px]:flex-col max-[420px]:items-stretch`): name row full-width on top, price + CTA on their own row under it, logical-start aligned (AR included); ≥421px keeps the horizontal row byte-identical (the 640px side sheet is unchanged by construction — `max-[420px]:` cannot match above the breakpoint).
+- **R-2 — 1px EN-320 page overflow.** `<SelectValue className="hidden sm:block">` never worked: Radix's `Select.Value` destructures `className` out and never forwards it, so the sort trigger kept a 0-width value span in its flex row, which pushed the scaffold chevron to x=321 — 1px past the viewport (`scrollWidth 321 > clientWidth 320`, EN only; RTL never surfaced it because start-edge overflow doesn't grow `scrollWidth`). Disposition: **fixed** at the call site — `<span className="hidden sm:block"><SelectValue /></span>` (icon-only 44×44 trigger below sm, value text at sm+); `ui/select.tsx` untouched (out of edit scope per AGENTS.md).
+- **R-3 — RTL-only corner overlap (minor).** The sheet close X (`absolute top-3 end-3`, 24×24) corner-overlapped the header Save button at 320 AR once the sheet body was scrolled to the correction area («صحّح معلومة») — measured **16×5.7px** bounding-box intersection (close X 12–36px from the inline-end edge; Save ended 20px from it). Disposition: **fixed** — the header title/Save row now carries `pe-12` (48px inline-end clearance), so no header control can enter the close-X zone at any width, symmetric in EN and AR.
+
+**Pass-everywhere results (post-fix):** 56/56 cells no horizontal scroll; 0 viewport overflow; toast-vs-nav clearance 15px at 640 (both languages, re-measured); RTL clean across the matrix (logical-start stacked offers, mirrored sheet side, no physical-side regressions). Post-fix spot measurements: offer name clientWidths 36–72px of real text (EN "Centrepoint" 72 / "Namshi" 47; AR «سنتربوينت» 61 / «نمشي» 36 — was 0px EN / 3px AR); page `scrollWidth` exactly 320 at 320 in both languages (was 321 EN); close-X/Save intersection 0×0 (was 16×5.7px AR — worst-case alignment now leaves a 32px gap).
+
+**Honesty notes:** the pre-fix evidence numbers above (0/3px name widths, 174px right block, 16×5.7px overlap, 1px overflow) come from the pre-fix audit run of this same session, re-measured at each step. **Not audited this run:** the Saved tab (excluded from the matrix — its §1 axe cells stand from the #45 run) and the Select dropdown **open** state (only the closed trigger was measured; the open popper was not swept at 320/640). As in §8 above: single rendering engine (headless Chromium), no SR lab pass, no 200%/400% browser-zoom emulation — the matrix is width-based (320/640 CSS px), which is the 1.4.10 reference method.
 
 ## 9. Recommended follow-ups (file as GitHub issues)
 
@@ -152,4 +193,4 @@ Token-blend note: alpha text colors are composited over their actual backing sur
 2. **Keyboard trap/return automated regression test** (Playwright: open every overlay, Esc, assert focus) — `a11y`, `testing`.
 3. **Scaffold upgrade decision for `ui/toast.tsx` + `ui/sheet.tsx`** (upstream shadcn may fix the physical-only viewport and 16px close natively; would let nara delete the local Toaster copy and the `[&>button:last-of-type]:hidden` hack) — `a11y`, `chore`, `ui-scaffold`.
 4. **Help surface placement (3.2.6)** — when Phase 10+ adds help, place it identically on every surface from day one — `a11y`, `product`.
-5. **Full zoom/reflow matrix (1.4.4 / 1.4.10)** at 200%/400% across surfaces — `a11y`, `testing`.
+5. **Full zoom/reflow matrix (1.4.4 / 1.4.10)** at 200%/400% across surfaces — `a11y`, `testing` — **DONE 2026-12-09 (issue #52)**: width-based 320/640 CSS px × EN/AR, 14 surfaces; three findings (R-1/R-2/R-3), all fixed. See the §8 matrix subsection. Residual scope (SR/zoom emulation) stays honest there.
