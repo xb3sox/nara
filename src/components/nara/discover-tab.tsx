@@ -94,7 +94,15 @@ export function DiscoverTab({
             className="h-11 w-11 rounded-xl sm:w-auto sm:gap-2 sm:ps-3"
           >
             <SlidersHorizontal className="size-4" aria-hidden />
-            <SelectValue className="hidden sm:block" />
+            {/* #52 R-2: SelectValue silently drops className (Radix's Value
+                destructures it out and never forwards it), so the old
+                `hidden sm:block` never applied — a 0-width value span stayed
+                in the flex row and pushed the trigger 1px past the viewport
+                at 320 EN. Wrap it in a real span instead: icon-only trigger
+                below sm, value text visible at sm+. ui/select.tsx untouched. */}
+            <span className="hidden sm:block">
+              <SelectValue />
+            </span>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="featured">{t.sortFeatured}</SelectItem>

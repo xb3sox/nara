@@ -184,7 +184,12 @@ function SheetBody({
       </div>
 
       <SheetHeader className="p-5 pb-3 text-start">
-        <div className="flex items-start justify-between gap-3">
+        {/* #52 R-3: the 24×24 OverlayClose parks at top-3 end-3 (≈12–36px from
+            the inline-end edge). Without end clearance the Save button could
+            scroll up under it when the sheet body is scrolled (AR 320: a
+            16×5.7px overlap was measured). pe-12 (48px) clears the close zone
+            at every width, symmetric in EN and AR alike. */}
+        <div className="flex items-start justify-between gap-3 pe-12">
           <div className="space-y-1">
             <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{brand}</p>
             <SheetTitle className="text-lg leading-tight">{name}</SheetTitle>
@@ -241,7 +246,14 @@ function SheetBody({
                 <li
                   key={o.retailer.slug}
                   className={cn(
-                    "flex items-center justify-between gap-3 rounded-xl border p-3",
+                    /* #52 R-1 (WCAG 1.4.10): at ≤420px the right block (price +
+                       CTA, shrink-0 ~174px) starves the retailer name to 0px.
+                       Stack instead: name row full-width on top, price + CTA
+                       under it, logical-start aligned (works for AR). ≥421px
+                       keeps today's horizontal row untouched (640 side sheet
+                       renders byte-identical). items-stretch → full-width
+                       blocks, so the truncate name finally has real space. */
+                    "flex items-center justify-between gap-3 rounded-xl border p-3 max-[420px]:flex-col max-[420px]:items-stretch",
                     isBest && "border-forest/40 bg-forest/5"
                   )}
                 >
